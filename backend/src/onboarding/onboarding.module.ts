@@ -5,19 +5,9 @@ import { OnboardingController } from './onboarding.controller';
 import { OnboardingService } from './onboarding.service';
 
 import {
-  OnboardingCase,
-  OnboardingCaseSchema,
-} from './models/onboarding-case.schema';
-
-import {
   OnboardingDocument,
   OnboardingDocumentSchema,
 } from './models/onboarding-document.schema';
-
-import {
-  OnboardingTaskTemplate,
-  OnboardingTaskTemplateSchema,
-} from './models/onboarding-task-template.schema';
 
 import {
   OnboardingTask,
@@ -25,30 +15,45 @@ import {
 } from './models/onboarding-task.schema';
 
 import {
+  PayrollInitiation,
+  PayrollInitiationSchema,
+} from './models/payroll-initiation.schema';
+
+import {
+  PhysicalResourceProvisioning,
+  PhysicalResourceProvisioningSchema,
+} from './models/physical-resource-provisioning.schema';
+
+import {
+  SystemAccessProvisioning,
+  SystemAccessProvisioningSchema,
+} from './models/system-access-provisioning.schema';
+
+// If you REALLY have this file & schema, keep this import.
+// If not, delete both this import and its entry in forFeature.
+/*
+import {
   PayrollInitiationLog,
   PayrollInitiationLogSchema,
 } from './models/payroll-initiation-log.schema';
-
-import {
-  ResourceProvisioning,
-  ResourceProvisioningSchema,
-} from './models/resource-provisioning.schema';
+*/
 
 @Module({
   imports: [
     MongooseModule.forFeature([
-      { name: OnboardingCase.name, schema: OnboardingCaseSchema },
       { name: OnboardingDocument.name, schema: OnboardingDocumentSchema },
-      { name: OnboardingTaskTemplate.name, schema: OnboardingTaskTemplateSchema },
       { name: OnboardingTask.name, schema: OnboardingTaskSchema },
+      { name: PayrollInitiation.name, schema: PayrollInitiationSchema },
       {
-        name: PayrollInitiationLog.name,
-        schema: PayrollInitiationLogSchema,
+        name: PhysicalResourceProvisioning.name,
+        schema: PhysicalResourceProvisioningSchema,
       },
       {
-        name: ResourceProvisioning.name,
-        schema: ResourceProvisioningSchema,
+        name: SystemAccessProvisioning.name,
+        schema: SystemAccessProvisioningSchema,
       },
+      // Uncomment only if PayrollInitiationLog exists:
+      // { name: PayrollInitiationLog.name, schema: PayrollInitiationLogSchema },
     ]),
   ],
   controllers: [OnboardingController],
@@ -56,5 +61,3 @@ import {
   exports: [OnboardingService],
 })
 export class OnboardingModule {}
-
-export default OnboardingModule;
