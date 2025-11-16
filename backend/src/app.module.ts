@@ -3,7 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { OnboardingModule } from './onboarding/onboarding.module';
+import OnboardingModule from './onboarding/onboarding.module';
 
 @Module({
   imports: [
@@ -12,6 +12,10 @@ import { OnboardingModule } from './onboarding/onboarding.module';
 
     // your onboarding subsystem
     OnboardingModule,
+
+    OffboardingModule,
+
+    RecruitmentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

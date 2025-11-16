@@ -4,7 +4,7 @@ import { Document } from 'mongoose';
 export type JobPostingDocument = JobPosting & Document;
 
 export enum JobPostingStatus {
-  DRAFT = 'draft',
+  //DRAFT = 'draft',
   ACTIVE = 'active',
   CLOSED = 'closed',
 }
@@ -38,8 +38,7 @@ export class JobPosting {
 
   @Prop({ 
     type: String, 
-    enum: JobPostingStatus, 
-    default: JobPostingStatus.DRAFT 
+    enum: JobPostingStatus
   })
   status: JobPostingStatus;
 
@@ -56,10 +55,7 @@ export class JobPosting {
   departmentId: string;
 
   @Prop({ required: true })
-  positionId: string;
-
-  @Prop()
-  jobDescriptionTemplateId?: string;
+  positionId: string
 
   createdAt?: Date;
   updatedAt?: Date;

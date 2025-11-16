@@ -1,8 +1,6 @@
 import { Module } from '@nestjs/common';
-import { MongooseModule } from '@nestjs/mongoose';
-
-import { OnboardingController } from './onboarding.controller';
 import { OnboardingService } from './onboarding.service';
+<<<<<<< HEAD
 
 import {
   OnboardingDocument,
@@ -56,8 +54,12 @@ import {
       // { name: PayrollInitiationLog.name, schema: PayrollInitiationLogSchema },
     ]),
   ],
+=======
+import { OnboardingController } from './onboarding.controller';
+
+@Module({
+>>>>>>> 6adf6fdb96ed70b61a78de90a315ad7250a92763
   controllers: [OnboardingController],
   providers: [OnboardingService],
-  exports: [OnboardingService],
 })
 export class OnboardingModule {}

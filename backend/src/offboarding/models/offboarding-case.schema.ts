@@ -1,61 +1,69 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import mongoose, { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
+import { Employee } from '../../employee.schema';
+
+export enum OffboardingType {
+  Resignation = 'resignation',
+  Termination = 'termination',
+}
+
+export enum OffboardingStatus {
+  Pending = 'pending',
+  InProgress = 'in_progress',
+  Completed = 'completed',
+  Cancelled = 'cancelled',
+}
+
+export enum TerminationReason {
+  Performance = 'performance',
+  Misconduct = 'misconduct',
+  Redundancy = 'redundancy',
+  ContractEnd = 'contract_end',
+  Other = 'other',
+}
 
 export type OffboardingCaseDocument = HydratedDocument<OffboardingCase>;
 
 @Schema({ timestamps: true })
 export class OffboardingCase {
-  // 🔗 Employee reference
-  @Prop({ type: mongoose.Schema.Types.ObjectId, ref: 'Employee', required: true })
-  employeeId: mongoose.Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  employeeId: Types.ObjectId;
 
-  // 👤 Snapshot of employee info at initiation
-  @Prop({ required: true }) firstName: string;
-  @Prop({ required: true }) lastName: string;
-  @Prop({ required: true }) email: string;
-  @Prop({ required: true }) position: string;
-  @Prop({ required: true }) department: string;
-
-  // 📝 Offboarding details
-  @Prop({ enum: ['resignation', 'termination'], required: true })
-  offboardingType: string;
-
-  @Prop() reasonCategory?: string;
-  @Prop() detailedReason?: string;
-  @Prop() additionalNotes?: string;
-
-  // 📅 Important dates
-  @Prop() initiationDate?: Date;
-  @Prop() resignationSubmittedDate?: Date;
-  @Prop() lastWorkingDay?: Date;
-  @Prop() noticePeriodDays?: number;
-  @Prop() effectiveDate?: Date;
-
-  // ⚙️ Case status
   @Prop({
-    enum: ['initiated', 'pending_approval', 'approved', 'in_progress', 'completed', 'cancelled'],
-    default: 'initiated',
+    type: String,
+    enum: Object.values(OffboardingType),
+    required: true,
   })
-  status: string;
+  offboardingType: OffboardingType;
 
-  // 🧾 Approval workflow
+  @Prop({ type: Date, required: true })
+  effectiveDate: Date;
+
+  @Prop({ type: String, required: true })
+  reason: string;
+
   @Prop({
-    type: [
-      {
-        approverRole: String,
-        approverId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-        status: { type: String, default: 'pending' },
-        date: Date,
-      },
-    ],
-    default: [],
+    type: String,
+    enum: Object.values(TerminationReason),
   })
-  approvals: {
-    approverRole: string;
-    approverId: mongoose.Types.ObjectId;
-    status: string;
-    date: Date;
-  }[];
+  terminationReason: TerminationReason;
+
+  @Prop({
+    type: String,
+    enum: Object.values(OffboardingStatus),
+    required: true,
+    default: OffboardingStatus.Pending,
+  })
+  status: OffboardingStatus;
+
+  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  initiatedBy: Types.ObjectId;
+
+  @Prop({ type: Date })
+  lastWorkingDay: Date;
+
+  @Prop({ type: String })
+  notes: string;
 }
 
 export const OffboardingCaseSchema = SchemaFactory.createForClass(OffboardingCase);
