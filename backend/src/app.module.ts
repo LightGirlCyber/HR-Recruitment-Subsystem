@@ -5,7 +5,6 @@ import { AppService } from './app.service';
 import { OffboardingModule } from './offboarding/offboarding.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
-import OnboardingModule from './onboarding/onboarding.module';
 
 @Module({
   imports: [
