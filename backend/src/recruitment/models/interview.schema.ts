@@ -97,6 +97,11 @@ export class Interview {
   // Meeting link for virtual interviews
   @Prop()
   meetingLink?: string;
+
+  @Prop()
+criteria?: string ;
 }
+
+
 
 export const InterviewSchema = SchemaFactory.createForClass(Interview);
