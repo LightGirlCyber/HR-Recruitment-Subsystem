@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
-import { AppService } from './app.service'; // ← Add this back
+import { AppService } from './app.service'; 
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { OffboardingModule } from './offboarding/offboarding.module';
 import { RecruitmentModule } from './recruitment/recruitment.module';
