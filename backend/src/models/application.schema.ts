@@ -151,4 +151,3 @@ export class Application {
 
 export const ApplicationSchema = SchemaFactory.createForClass(Application);
 
-// NO HELPER METHODS - Keep it simple!

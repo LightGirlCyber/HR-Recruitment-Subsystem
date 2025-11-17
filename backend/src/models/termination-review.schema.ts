@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { Employee } from '../../employee.schema';
+//import { Employee } from 'src/employee-profile/schemas/employee.schema';
 
 export enum TerminationReason {
   Performance = 'performance',
@@ -21,8 +21,8 @@ export type TerminationReviewDocument = HydratedDocument<TerminationReview>;
 
 @Schema({ timestamps: true })
 export class TerminationReview {
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  employeeId: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // employeeId: Types.ObjectId;
 
   @Prop({
     type: String,
@@ -45,14 +45,14 @@ export class TerminationReview {
   })
   status: ReviewStatus;
 
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  initiatedBy: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // initiatedBy: Types.ObjectId;
 
   @Prop({ type: Date })
   reviewedAt: Date;
 
-  @Prop({ type: Types.ObjectId, ref: Employee.name })
-  reviewedBy: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name })
+  // reviewedBy: Types.ObjectId;
 
   @Prop({ type: String })
   reviewNotes: string;

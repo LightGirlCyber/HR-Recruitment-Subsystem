@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { Employee } from '../../employee.schema';
+//import { Employee } from 'src/employee-profile/schemas/employee.schema';
 
 export enum ChecklistItemType {
   ITAssets = 'it_assets',
@@ -22,8 +22,8 @@ export class OffboardingChecklist {
   @Prop({ type: Types.ObjectId, ref: 'OffboardingCase', required: true })
   offboardingCaseId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  employeeId: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // employeeId: Types.ObjectId;
 
   @Prop({
     type: String,
@@ -49,8 +49,8 @@ export class OffboardingChecklist {
   @Prop({ type: Date })
   completedAt: Date;
 
-  @Prop({ type: Types.ObjectId, ref: Employee.name })
-  completedBy: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name })
+  // completedBy: Types.ObjectId;
 
   @Prop({ type: String })
   notes: string;

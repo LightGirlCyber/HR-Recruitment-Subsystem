@@ -2,7 +2,7 @@
 
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { Employee } from '../../employee.schema';
+//import { Employee } from 'src/employee-profile/schemas/employee.schema';
 
 export enum TaskStatus {
   Pending = 'pending',
@@ -14,8 +14,8 @@ export type OnboardingTaskDocument = HydratedDocument<OnboardingTask>;
 
 @Schema({ timestamps: true })
 export class OnboardingTask {
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  employeeId: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // employeeId: Types.ObjectId;
 
   @Prop({ type: String, required: true })
   taskName: string;

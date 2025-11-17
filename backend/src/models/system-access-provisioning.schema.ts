@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { Employee } from '../../employee.schema';
+//import { Employee } from 'src/employee-profile/schemas/employee.schema';
 
 export enum SystemAccessType {
   Email = 'email',
@@ -20,8 +20,8 @@ export type SystemAccessProvisioningDocument = HydratedDocument<SystemAccessProv
 
 @Schema({ timestamps: true })
 export class SystemAccessProvisioning {
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  employeeId: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // employeeId: Types.ObjectId;
 
   @Prop({
     type: String,
@@ -53,8 +53,8 @@ export class SystemAccessProvisioning {
   @Prop({ type: Date })
   revokedAt: Date;
 
-  @Prop({ type: Types.ObjectId, ref: Employee.name })
-  provisionedBy: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name })
+  // provisionedBy: Types.ObjectId;
 
   @Prop({ type: Boolean, default: false })
   isAutoProvisioned: boolean;
