@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { Employee } from '../../employee.schema';
+//import { Employee } from 'src/employee-profile/schemas/employee.schema';
 
 export enum OffboardingType {
   Resignation = 'resignation',
@@ -26,8 +26,8 @@ export type OffboardingCaseDocument = HydratedDocument<OffboardingCase>;
 
 @Schema({ timestamps: true })
 export class OffboardingCase {
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  employeeId: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // employeeId: Types.ObjectId;
 
   @Prop({
     type: String,
@@ -56,8 +56,8 @@ export class OffboardingCase {
   })
   status: OffboardingStatus;
 
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  initiatedBy: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // initiatedBy: Types.ObjectId;
 
   @Prop({ type: Date })
   lastWorkingDay: Date;

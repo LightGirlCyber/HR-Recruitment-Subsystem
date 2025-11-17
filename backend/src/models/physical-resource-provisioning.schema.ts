@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
-import { Employee } from '../../employee.schema';
+//import { Employee } from 'src/employee-profile/schemas/employee.schema';
 
 export enum PhysicalResourceType {
   Laptop = 'laptop',
@@ -21,8 +21,8 @@ export type PhysicalResourceProvisioningDocument = HydratedDocument<PhysicalReso
 
 @Schema({ timestamps: true })
 export class PhysicalResourceProvisioning {
-  @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
-  employeeId: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name, required: true })
+  // employeeId: Types.ObjectId;
 
   @Prop({
     type: String,
@@ -51,8 +51,8 @@ export class PhysicalResourceProvisioning {
   @Prop({ type: Date })
   provisionedAt: Date;
 
-  @Prop({ type: Types.ObjectId, ref: Employee.name })
-  provisionedBy: Types.ObjectId;
+  // @Prop({ type: Types.ObjectId, ref: Employee.name })
+  // provisionedBy: Types.ObjectId;
 
   @Prop({ type: Boolean, default: false })
   isAutoProvisioned: boolean;
