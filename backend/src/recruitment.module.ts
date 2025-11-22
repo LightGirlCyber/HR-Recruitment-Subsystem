@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { RecruitmentService } from './recruitment.service';
-import { RecruitmentController } from './recruitment.controller';
+import { RecruitmentController } from './controllers/recruitment.controller';
 
 import { Application, ApplicationSchema } from './models/application.schema';
 import { Candidate, CandidateSchema } from './models/candidate.schema';
