@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { RecruitmentController } from './recruitment.controller';
-import { RecruitmentService } from './recruitment.service';
+//import { RecruitmentController } from './recruitment.controller';
+//import { RecruitmentService } from './recruitment.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { JobTemplate, JobTemplateSchema } from './models/job-template.schema';
 import { JobRequisition,JobRequisitionSchema } from './models/job-requisition.schema';
@@ -14,7 +14,7 @@ import { Contract,ContractSchema } from './models/contract.schema';
 import { Document,DocumentSchema } from './models/document.schema';
 import { TerminationRequest,TerminationRequestSchema } from './models/termination-request.schema';
 import { ClearanceChecklist,ClearanceChecklistSchema } from './models/clearance-checklist.schema';
-import { EmployeeProfileModule } from '../employee-profile/employee-profile.module';
+//import { EmployeeProfileModule } from '../employee-profile/employee-profile.module';
 @Module({
   imports:[MongooseModule.forFeature([
       { name: JobTemplate.name, schema: JobTemplateSchema },
@@ -29,11 +29,11 @@ import { EmployeeProfileModule } from '../employee-profile/employee-profile.modu
       { name: Document.name, schema: DocumentSchema },
       { name: TerminationRequest.name, schema: TerminationRequestSchema },
       { name: ClearanceChecklist.name, schema: ClearanceChecklistSchema },
-    ]),EmployeeProfileModule
+    ]), //EmployeeProfileModule
   ],
-  controllers: [RecruitmentController],
-  providers: [RecruitmentService],
-  exports:[RecruitmentService]
+  // controllers: [RecruitmentController],
+  // providers: [RecruitmentService],
+  // exports:[RecruitmentService]
 
 })
 export class RecruitmentModule {}
