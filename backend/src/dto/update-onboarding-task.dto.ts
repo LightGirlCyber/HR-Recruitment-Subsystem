@@ -1,18 +1,42 @@
-import { PartialType } from '@nestjs/mapped-types';
-import { CreateOnboardingTaskDto } from './create-onboarding-task.dto';
-import { IsEnum, IsOptional, IsDateString } from 'class-validator';
-import { TaskStatus } from '../models/onboarding-task.schema';
+// update-onboarding-task.dto.ts
+import { 
+  IsString, 
+  IsDate, 
+  IsEnum, 
+  IsOptional, 
+  IsMongoId
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { OnboardingTaskStatus } from '../enums/onboarding-task-status.enum';
 
-export class UpdateOnboardingTaskDto extends PartialType(CreateOnboardingTaskDto) {
-  @IsEnum(TaskStatus)
+export class UpdateOnboardingTaskDto {
+  @IsString()
   @IsOptional()
-  status?: TaskStatus;
+  name?: string;
 
-  @IsDateString()
+  @IsString()
   @IsOptional()
-  dueDate?: string;
+  department?: string;
 
-  @IsDateString()
+  @IsEnum(OnboardingTaskStatus)
   @IsOptional()
-  completedAt?: string;
+  status?: OnboardingTaskStatus;
+
+  @Type(() => Date)
+  @IsDate()
+  @IsOptional()
+  deadline?: Date;
+
+  @Type(() => Date)
+  @IsDate()
+  @IsOptional()
+  completedAt?: Date;
+
+  @IsMongoId()
+  @IsOptional()
+  documentId?: string;
+
+  @IsString()
+  @IsOptional()
+  notes?: string;
 }

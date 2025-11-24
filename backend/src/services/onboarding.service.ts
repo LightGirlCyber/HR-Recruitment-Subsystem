@@ -1,145 +1,177 @@
-// backend/src/services/onboarding.service.ts
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-
-import { OnboardingTask, OnboardingTaskDocument } from '../models/onboarding-task.schema';
-import { OnboardingDocument, OnboardingDocumentDocument } from '../models/onboarding-document.schema';
-
-
-import { CreateOnboardingTaskDto } from 'src/dto/create-onboarding-task.dto';
-import { UpdateOnboardingTaskDto } from 'src/dto/update-onboarding-task.dto';
-import { CreateOnboardingDocumentDto } from 'src/dto/create-onboarding-document.dto';
-import { VerifyOnboardingDocumentDto } from 'src/dto/verify-onboarding-document.dto';
+import { Model, Types } from 'mongoose';
+import { Onboarding, OnboardingDocument } from '../models/onboarding.schema';
+import { Contract, ContractDocument } from '../models/contract.schema';
+import { CreateOnboardingTaskDto } from '../dto/create-onboarding-task.dto';
+import { UpdateOnboardingTaskDto } from '../dto/update-onboarding-task.dto';
+import { OnboardingTaskStatus } from 'src/enums/onboarding-task-status.enum';
 
 @Injectable()
 export class OnboardingService {
   constructor(
-    @InjectModel(OnboardingTask.name)
-    private readonly onboardingTaskModel: Model<OnboardingTaskDocument>,
-
-    @InjectModel(OnboardingDocument.name)
-    private readonly onboardingDocumentModel: Model<OnboardingDocumentDocument>,
+    @InjectModel(Onboarding.name)
+    private readonly onboardingModel: Model<OnboardingDocument>,
+    
+    @InjectModel(Contract.name)
+    private readonly contractModel: Model<ContractDocument>,
   ) {}
 
-  // ---------------------- TASKS (Setup & Task Mgmt) ----------------------
+  // contract related services
 
-  async createTask(dto: CreateOnboardingTaskDto): Promise<OnboardingTaskDocument> {
-    const data = {
-      ...dto,
-      dueDate: new Date(dto.dueDate),
-      completedAt: dto.completedAt ? new Date(dto.completedAt) : undefined,
-    };
-
-    const task = new this.onboardingTaskModel(data);
-    return task.save();
+  async createContract(dto: any): Promise<ContractDocument> {
+    const newContract = new this.contractModel(dto);
+    return newContract.save();
   }
 
-  async getAllTasks(employeeId?: string, status?: TaskStatus) {
-    const query: any = {};
-    if (employeeId) query.employeeId = employeeId;
-    if (status) query.status = status;
-
-    return this.onboardingTaskModel.find(query).sort({ orderIndex: 1, dueDate: 1 }).exec();
+  async getAllContracts(): Promise<ContractDocument[]> {
+    return this.contractModel.find().populate('offerId').populate('documentId').exec();
   }
 
-  async getTaskById(id: string) {
-    const task = await this.onboardingTaskModel.findById(id).exec();
-    if (!task) {
-      throw new NotFoundException(`Onboarding task ${id} not found`);
-    }
-    return task;
-  }
-
-  async updateTask(id: string, dto: UpdateOnboardingTaskDto) {
-    const updateData: any = { ...dto };
-
-    if (dto.dueDate) {
-      updateData.dueDate = new Date(dto.dueDate);
-    }
-    if (dto.completedAt) {
-      updateData.completedAt = new Date(dto.completedAt);
-    }
-
-    const task = await this.onboardingTaskModel
-      .findByIdAndUpdate(id, updateData, { new: true })
+  async getContractById(contractId: string): Promise<ContractDocument> {
+    const contract = await this.contractModel
+      .findById(contractId)
+      .populate('offerId')
+      .populate('documentId')
       .exec();
 
-    if (!task) {
-      throw new NotFoundException(`Onboarding task ${id} not found`);
+    if (!contract) {
+      throw new NotFoundException(`Contract with ID ${contractId} not found`);
     }
-    return task;
+
+    return contract;
   }
 
-  async completeTask(id: string) {
-    const task = await this.onboardingTaskModel
-      .findByIdAndUpdate(
-        id,
-        { status: TaskStatus.Completed, completedAt: new Date() },
-        { new: true },
-      )
-      .exec();
+  async updateContract(contractId: string, dto: any): Promise<ContractDocument> {
+    const updatedContract = await this.contractModel.findByIdAndUpdate(
+      contractId,
+      dto,
+      { new: true }
+    );
 
-    if (!task) {
-      throw new NotFoundException(`Onboarding task ${id} not found`);
+    if (!updatedContract) {
+      throw new NotFoundException(`Contract with ID ${contractId} not found`);
     }
-    return task;
+
+    return updatedContract;
   }
 
-  // ---------------------- DOCUMENTS (ONB-007) ----------------------
-
-  async uploadDocument(dto: CreateOnboardingDocumentDto) {
-    const hasCandidate = !!dto.candidateId;
-    const hasEmployee = !!dto.employeeId;
-
-    if (!hasCandidate && !hasEmployee) {
-      throw new Error('Either candidateId or employeeId is required');
+  async deleteContract(contractId: string): Promise<void> {
+    const result = await this.contractModel.findByIdAndDelete(contractId);
+    if (!result) {
+      throw new NotFoundException(`Contract with ID ${contractId} not found`);
     }
-    if (hasCandidate && hasEmployee) {
-      throw new Error('Cannot have both candidateId and employeeId');
+  }
+
+  // onboarding task services
+
+  async createTask(dto: CreateOnboardingTaskDto): Promise<OnboardingDocument> {
+    // Check if onboarding record exists for this employee
+    let onboarding = await this.onboardingModel.findOne({ employeeId: new Types.ObjectId(dto.employeeId) });
+
+    if (!onboarding) {
+      // Create new onboarding record if doesn't exist
+      onboarding = new this.onboardingModel({
+        employeeId: dto.employeeId,
+        tasks: [],
+        completed: false,
+      });
     }
 
-    const document = new this.onboardingDocumentModel({
-      ...dto,
-      status: DocumentStatus.Pending,
+    // Add new task to tasks array
+    onboarding.tasks.push({
+      name: dto.name,
+      department: dto.department,
+      status: dto.status || OnboardingTaskStatus.PENDING,
+      deadline: dto.deadline,
+      completedAt: dto.completedAt,
+      documentId: dto.documentId,
+      notes: dto.notes,
     });
 
-    return document.save();
+    return onboarding.save();
   }
 
-  async getDocuments(candidateId?: string, employeeId?: string, status?: DocumentStatus) {
-    const query: any = {};
-    if (candidateId) query.candidateId = candidateId;
-    if (employeeId) query.employeeId = employeeId;
-    if (status) query.status = status;
-
-    return this.onboardingDocumentModel.find(query).sort({ createdAt: -1 }).exec();
+  async getAllTasks(): Promise<OnboardingDocument[]> {
+    return this.onboardingModel.find().populate('employeeId').exec();
   }
 
-  async getDocumentById(id: string) {
-    const doc = await this.onboardingDocumentModel.findById(id).exec();
-    if (!doc) {
-      throw new NotFoundException(`Onboarding document ${id} not found`);
+  async getTaskById(taskId: string): Promise<OnboardingDocument> {
+    const onboarding = await this.onboardingModel.findById(taskId).populate('employeeId').exec();
+
+    if (!onboarding) {
+      throw new NotFoundException(`Onboarding record with ID ${taskId} not found`);
     }
-    return doc;
+
+    return onboarding;
   }
 
-  async verifyDocument(id: string, dto: VerifyOnboardingDocumentDto) {
-    const doc = await this.onboardingDocumentModel
-      .findByIdAndUpdate(
-        id,
-        {
-          status: DocumentStatus.Verified,
-          verifiedBy: dto.verifiedBy,
-          verifiedAt: new Date(),
-        },
-        { new: true },
-      )
+  async getTasksByEmployee(employeeId: string): Promise<OnboardingDocument> {
+    const onboarding = await this.onboardingModel
+      .findOne({ employeeId: new Types.ObjectId(employeeId) })
+      .populate('employeeId')
       .exec();
 
-    if (!doc) {
-      throw new NotFoundException(`Onboarding document ${id} not found`);
+    if (!onboarding) {
+      throw new NotFoundException(`Onboarding record for employee ${employeeId} not found`);
     }
-    return doc;
+
+    return onboarding;
+  }
+
+  async updateTask(taskId: string, taskIndex: number, dto: UpdateOnboardingTaskDto): Promise<OnboardingDocument> {
+    const onboarding = await this.onboardingModel.findById(taskId);
+
+    if (!onboarding) {
+      throw new NotFoundException(`Onboarding record with ID ${taskId} not found`);
+    }
+
+    if (taskIndex < 0 || taskIndex >= onboarding.tasks.length) {
+      throw new BadRequestException('Invalid task index');
+    }
+
+    // Update the specific task
+    Object.assign(onboarding.tasks[taskIndex], dto);
+
+    // If status is completed, set completedAt
+    if (dto.status === OnboardingTaskStatus.COMPLETED && !onboarding.tasks[taskIndex].completedAt) {
+      onboarding.tasks[taskIndex].completedAt = new Date();
+    }
+
+    // Check if all tasks are completed
+    const allCompleted = onboarding.tasks.every(
+      task => task.status === OnboardingTaskStatus.COMPLETED
+    );
+
+    if (allCompleted) {
+      onboarding.completed = true;
+      onboarding.completedAt = new Date();
+    }
+
+    return onboarding.save();
+  }
+
+  async deleteTask(taskId: string, taskIndex: number): Promise<OnboardingDocument> {
+    const onboarding = await this.onboardingModel.findById(taskId);
+
+    if (!onboarding) {
+      throw new NotFoundException(`Onboarding record with ID ${taskId} not found`);
+    }
+
+    if (taskIndex < 0 || taskIndex >= onboarding.tasks.length) {
+      throw new BadRequestException('Invalid task index');
+    }
+
+    // Remove task from array
+    onboarding.tasks.splice(taskIndex, 1);
+
+    return onboarding.save();
+  }
+
+  async deleteOnboardingRecord(onboardingId: string): Promise<void> {
+    const result = await this.onboardingModel.findByIdAndDelete(onboardingId);
+    if (!result) {
+      throw new NotFoundException(`Onboarding record with ID ${onboardingId} not found`);
+    }
   }
 }
