@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { OffboardingService } from './offboarding.service';
+import { OffboardingService } from '../controllers/offboarding.service';
 
 describe('RecruitmentService', () => {
   let service: OffboardingService;

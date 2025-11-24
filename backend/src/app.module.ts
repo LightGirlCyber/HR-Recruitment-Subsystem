@@ -7,7 +7,7 @@ import { RecruitmentModule } from './recruitment.module';
 @Module({
   imports: [
     MongooseModule.forRoot('mongodb://127.0.0.1:27017/hr_recruitment_system'),
-    RecruitmentModule, 
+    RecruitmentModule,
   ],
   controllers: [AppController],
   providers: [AppService],

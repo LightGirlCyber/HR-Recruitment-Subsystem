@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Patch, Body, Param } from '@nestjs/common';
-import { OffboardingService } from '../services/offboarding.service';
+import { OffboardingService } from './offboarding.service';
 
 import { CreateOffboardingCaseDto } from '../dto/create-offboarding-case.dto';
 import { UpdateOffboardingCaseDto } from '../dto/update-offboarding-case.dto';
