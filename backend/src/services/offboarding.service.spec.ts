@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { OffboardingService } from '../controllers/offboarding.service';
+import { OffboardingService } from './offboarding.service';
 
-describe('RecruitmentService', () => {
+describe('OffboardingService', () => {
   let service: OffboardingService;
 
   beforeEach(async () => {
