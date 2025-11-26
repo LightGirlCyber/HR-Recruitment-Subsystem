@@ -4,12 +4,14 @@ import { CreateOnboardingTaskDto } from '../dto/create-onboarding-task.dto';
 import { UpdateOnboardingTaskDto } from '../dto/update-onboarding-task.dto';
 import { CreateContractDto } from '../dto/create-onboarding-contract.dto';
 import { UpdateContractDto } from '../dto/update-onboarding-contract.dto';
+import { CreateOnboardingDocumentDto } from '../dto/create-onboarding-document.dto';
+import { UpdateOnboardingDocumentDto } from '../dto/update-onboarding-document.dto';
 
 @Controller('onboarding')
 export class OnboardingController {
   constructor(private readonly onboardingService: OnboardingService) {}
 
-  //contract related controller functions
+  // Contract related controller functions
 
   @Get('contracts')
   async getAllContracts() {
@@ -27,19 +29,43 @@ export class OnboardingController {
   }
 
   @Patch('contracts/:id')
-  async updateContract(
-    @Param('id') id: string,
-    @Body() dto: UpdateContractDto
-  ) {
+  async updateContract(@Param('id') id: string, @Body() dto: UpdateContractDto) {
     return this.onboardingService.updateContract(id, dto);
   }
 
-  @Delete('contracts/:id')
-  async deleteContract(@Param('id') id: string) {
-    return this.onboardingService.deleteContract(id);
+  // Document related controller functions
+
+  @Get('documents')
+  async getAllDocuments() {
+    return this.onboardingService.getAllOnboardingDocuments();
   }
 
-  // onboarding task related controller functions
+  @Get('documents/:id')
+  async getDocument(@Param('id') id: string) {
+    return this.onboardingService.getOnboardingDocument(id);
+  }
+
+  @Get('documents/candidate/:candidateId')
+  async getDocumentsByCandidate(@Param('candidateId') candidateId: string) {
+    return this.onboardingService.getDocumentsByCandidate(candidateId);
+  }
+
+  @Post('documents')
+  async createDocument(@Body() dto: CreateOnboardingDocumentDto) {
+    return this.onboardingService.createOnboardingDocument(dto);
+  }
+
+  @Patch('documents/:id')
+  async updateDocument(@Param('id') id: string, @Body() dto: UpdateOnboardingDocumentDto) {
+    return this.onboardingService.updateOnboardingDocument(id, dto);
+  }
+
+  @Delete('documents/:id')
+  async deleteDocument(@Param('id') id: string) {
+    return this.onboardingService.deleteOnboardingDocument(id);
+  }
+
+  // Onboarding task related controller functions
 
   @Get('tasks')
   async getAllTasks() {
@@ -51,30 +77,18 @@ export class OnboardingController {
     return this.onboardingService.getTaskById(id);
   }
 
-  @Get('tasks/employee/:employeeId')
-  async getEmployeeTasks(@Param('employeeId') employeeId: string) {
-    return this.onboardingService.getTasksByEmployee(employeeId);
-  }
-
   @Post('tasks')
   async createTask(@Body() dto: CreateOnboardingTaskDto) {
-    return this.onboardingService.createTask(dto);
+    return this.onboardingService.createOnboardingTask(dto);
   }
 
-  @Patch('tasks/:id/:taskIndex')
-  async updateTask(
-    @Param('id') id: string,
-    @Param('taskIndex') taskIndex: string,
-    @Body() dto: UpdateOnboardingTaskDto
-  ) {
-    return this.onboardingService.updateTask(id, +taskIndex, dto);
+  @Patch('tasks/:id')
+  async updateTask(@Param('id') id: string, @Body() dto: UpdateOnboardingTaskDto) {
+    return this.onboardingService.updateOnboardingTask(id, dto);
   }
 
   @Delete('tasks/:id/:taskIndex')
-  async deleteTask(
-    @Param('id') id: string,
-    @Param('taskIndex') taskIndex: string
-  ) {
+  async deleteTask(@Param('id') id: string, @Param('taskIndex') taskIndex: string) {
     return this.onboardingService.deleteTask(id, +taskIndex);
   }
 

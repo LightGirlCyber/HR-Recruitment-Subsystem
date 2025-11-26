@@ -6,6 +6,15 @@ import { Contract, ContractDocument } from '../models/contract.schema';
 import { CreateOnboardingTaskDto } from '../dto/create-onboarding-task.dto';
 import { UpdateOnboardingTaskDto } from '../dto/update-onboarding-task.dto';
 import { OnboardingTaskStatus } from 'src/enums/onboarding-task-status.enum';
+import { RecruitmentService } from './recruitment.service';
+import { Offer , OfferDocument } from '../models/offer.schema';
+import { CreateContractDto } from 'src/dto/create-onboarding-contract.dto';
+import { UpdateContractDto } from 'src/dto/update-onboarding-contract.dto';
+import { CreateOnboardingDocumentDto } from 'src/dto/create-onboarding-document.dto';
+import { UpdateOnboardingDocumentDto } from 'src/dto/update-onboarding-document.dto';
+import { DocumentDocument } from 'src/models/document.schema';
+import { Application , ApplicationDocument} from 'src/models/application.schema';
+import { ApplicationStatus } from 'src/enums/application-status.enum';
 
 @Injectable()
 export class OnboardingService {
@@ -15,12 +24,24 @@ export class OnboardingService {
     
     @InjectModel(Contract.name)
     private readonly contractModel: Model<ContractDocument>,
+
+    @InjectModel(Offer.name)
+    private readonly offerModel: Model<OfferDocument>,
+
+    @InjectModel(Document.name)
+    private readonly documentModel: Model<DocumentDocument>,
+
+    @InjectModel(Application.name)
+    private readonly applicationModel: Model<ApplicationDocument>,
+    
+    private readonly recruitmentService: RecruitmentService,
+
   ) {}
 
   // contract related services
 
-  async createContract(dto: any): Promise<ContractDocument> {
-    const newContract = new this.contractModel(dto);
+  async createContract(contractData: CreateContractDto): Promise<ContractDocument> {
+    const newContract = new this.contractModel(contractData);
     return newContract.save();
   }
 
@@ -29,11 +50,7 @@ export class OnboardingService {
   }
 
   async getContractById(contractId: string): Promise<ContractDocument> {
-    const contract = await this.contractModel
-      .findById(contractId)
-      .populate('offerId')
-      .populate('documentId')
-      .exec();
+    const contract = await this.contractModel.findById(contractId).populate('offerId').populate('documentId').exec();
 
     if (!contract) {
       throw new NotFoundException(`Contract with ID ${contractId} not found`);
@@ -42,57 +59,158 @@ export class OnboardingService {
     return contract;
   }
 
-  async updateContract(contractId: string, dto: any): Promise<ContractDocument> {
-    const updatedContract = await this.contractModel.findByIdAndUpdate(
-      contractId,
-      dto,
-      { new: true }
-    );
+  
+   async updateContract(contractId: string, contractData: UpdateContractDto): Promise<ContractDocument> {
+    const currentContract = await this.contractModel.findById(contractId);
+    if (!currentContract) {
+      throw new NotFoundException(`Contract with ID ${contractId} not found`);
+    }
+
+    const updatedContract = await this.contractModel.findByIdAndUpdate(contractId, contractData, { new: true });
 
     if (!updatedContract) {
       throw new NotFoundException(`Contract with ID ${contractId} not found`);
     }
 
+    // Get offer details
+    const offer = await this.offerModel.findById(currentContract.offerId).exec();
+    if (!offer) {
+      throw new NotFoundException('Offer not found');
+    }
+
+    const candidateID = offer.candidateId;
+    const hrManagerID = offer.hrEmployeeId;
+
+    // Trigger: Check if employee signed
+    if (!currentContract.employeeSignedAt && updatedContract.employeeSignedAt) {
+      await this.recruitmentService.createNotification({
+        recipientId: hrManagerID.toString(),
+        recipientModel: 'Employee',
+        notificationMessageTitle: 'Contract Signed by Employee',
+        notificationBody: `Employee has signed the contract for offer ${updatedContract.offerId}`,
+      });
+    }
+
+    // Trigger: Check if employer signed
+    if (!currentContract.employerSignedAt && updatedContract.employerSignedAt) {
+      await this.recruitmentService.createNotification({
+        recipientId: candidateID.toString(),
+        recipientModel: 'Candidate',
+        notificationMessageTitle: 'Contract Fully Executed',
+        notificationBody: `Your employment contract has been fully signed. Welcome aboard!`,
+      });
+    }
+
+    // Trigger: Both signatures complete - update to HIRED and trigger all systems
+    if (
+      updatedContract.employeeSignedAt &&
+      updatedContract.employerSignedAt &&
+      (!currentContract.employeeSignedAt || !currentContract.employerSignedAt)
+    ) {
+      const application = await this.applicationModel.findById(offer.applicationId);
+      if (application) {
+        await this.applicationModel.findByIdAndUpdate(
+          offer.applicationId,
+          { status: ApplicationStatus.HIRED },
+          { new: true }
+        );
+
+        // Notify IT/Facilities to prepare equipment
+        await this.recruitmentService.createNotification({
+          recipientId: hrManagerID.toString(),
+          recipientModel: 'Employee',
+          notificationMessageTitle: 'New Hire Equipment Setup Required',
+          notificationBody: `New hire equipment and workspace setup needed for employee ID: ${offer.candidateId}. Please reserve: desk, laptop, access card, and other equipment.`,
+        });
+
+        // Notify System Admin to provision system access
+        await this.recruitmentService.createNotification({
+          recipientId: hrManagerID.toString(),
+          recipientModel: 'Employee',
+          notificationMessageTitle: 'System Access Provisioning Required',
+          notificationBody: `New hire requires system access provisioning for employee ID: ${offer.candidateId}. Please set up: Email account, Payroll system access, Internal systems access, VPN credentials, and other required system permissions.`,
+        });
+
+        // Notify IT for email setup
+        await this.recruitmentService.createNotification({
+          recipientId: hrManagerID.toString(),
+          recipientModel: 'Employee',
+          notificationMessageTitle: 'Email Account Setup Required',
+          notificationBody: `Please create email account and configure access for new hire (Employee ID: ${offer.candidateId}). Ensure email is active before Day 1.`,
+        });
+
+        // Notify Payroll Officer for payroll system access
+        await this.recruitmentService.createNotification({
+          recipientId: hrManagerID.toString(),
+          recipientModel: 'Employee',
+          notificationMessageTitle: 'Payroll System Access Required',
+          notificationBody: `New hire needs payroll system access (Employee ID: ${offer.candidateId}). Please provision account and send credentials securely.`,
+        });
+
+        // Notify the new employee about account setup in progress
+        await this.recruitmentService.createNotification({
+          recipientId: candidateID.toString(),
+          recipientModel: 'Candidate',
+          notificationMessageTitle: 'Welcome! System Setup in Progress',
+          notificationBody: `Welcome to the team! Our IT team is setting up your email, payroll access, and internal systems. You will receive your credentials before your start date.`,
+        });
+      }
+    }
+
     return updatedContract;
   }
 
-  async deleteContract(contractId: string): Promise<void> {
-    const result = await this.contractModel.findByIdAndDelete(contractId);
-    if (!result) {
-      throw new NotFoundException(`Contract with ID ${contractId} not found`);
-    }
+  //document services - will allow upload and get
+
+  async createOnboardingDocument(documentData: CreateOnboardingDocumentDto): Promise<DocumentDocument> {
+    const newDocument = new this.documentModel(documentData);
+    return newDocument.save();
+  }
+
+  async getAllOnboardingDocuments(): Promise<DocumentDocument[]> {
+    return this.documentModel.find().exec();
+  }
+
+  async getOnboardingDocument(id: string): Promise<DocumentDocument> {
+    const document = await this.documentModel.findById(id).exec();
+    if (!document) throw new NotFoundException('Onboarding document not found');
+    return document;
+  }
+
+  async getDocumentsByCandidate(candidateId: string): Promise<DocumentDocument[]> {
+    return this.documentModel.find({ candidateId }).exec();
+  }
+
+  async updateOnboardingDocument(id: string,documentData: UpdateOnboardingDocumentDto): Promise<DocumentDocument> {
+    const updatedDocument = await this.documentModel.findByIdAndUpdate(id,documentData,{ new: true, runValidators: true });
+
+    if (!updatedDocument)
+      throw new NotFoundException('Onboarding document not found');
+
+    return updatedDocument;
+  }
+
+  async deleteOnboardingDocument(id: string): Promise<DocumentDocument> {
+    const deletedDocument = await this.documentModel.findByIdAndDelete(id).exec();
+
+    if (!deletedDocument)
+      throw new NotFoundException('Onboarding document not found');
+
+    return deletedDocument;
   }
 
   // onboarding task services
 
-  async createTask(dto: CreateOnboardingTaskDto): Promise<OnboardingDocument> {
-    // Check if onboarding record exists for this employee
-    let onboarding = await this.onboardingModel.findOne({ employeeId: new Types.ObjectId(dto.employeeId) });
+  async createOnboardingTask(createOnboardingDto: CreateOnboardingTaskDto): Promise<OnboardingDocument> {
 
-    if (!onboarding) {
-      // Create new onboarding record if doesn't exist
-      onboarding = new this.onboardingModel({
-        employeeId: dto.employeeId,
-        tasks: [],
-        completed: false,
-      });
-    }
+    const onboarding = await this.onboardingModel.create(createOnboardingDto);
 
-    // Add new task to tasks array
-    onboarding.tasks.push({
-      name: dto.name,
-      department: dto.department,
-      status: dto.status || OnboardingTaskStatus.PENDING,
-      deadline: dto.deadline,
-      completedAt: dto.completedAt,
-      documentId: dto.documentId,
-      notes: dto.notes,
-    });
+    return onboarding;
 
-    return onboarding.save();
   }
 
   async getAllTasks(): Promise<OnboardingDocument[]> {
+
     return this.onboardingModel.find().populate('employeeId').exec();
   }
 
@@ -106,49 +224,16 @@ export class OnboardingService {
     return onboarding;
   }
 
-  async getTasksByEmployee(employeeId: string): Promise<OnboardingDocument> {
-    const onboarding = await this.onboardingModel
-      .findOne({ employeeId: new Types.ObjectId(employeeId) })
-      .populate('employeeId')
-      .exec();
+  async updateOnboardingTask(id: string, updateOnboardingDto: UpdateOnboardingTaskDto): Promise<OnboardingDocument> {
 
-    if (!onboarding) {
-      throw new NotFoundException(`Onboarding record for employee ${employeeId} not found`);
-    }
+    const updatedOnboarding = await this.onboardingModel.findByIdAndUpdate(id,updateOnboardingDto,{ new: true });
 
-    return onboarding;
-  }
+    if (!updatedOnboarding) throw new NotFoundException('Onboarding not found');
 
-  async updateTask(taskId: string, taskIndex: number, dto: UpdateOnboardingTaskDto): Promise<OnboardingDocument> {
-    const onboarding = await this.onboardingModel.findById(taskId);
 
-    if (!onboarding) {
-      throw new NotFoundException(`Onboarding record with ID ${taskId} not found`);
-    }
 
-    if (taskIndex < 0 || taskIndex >= onboarding.tasks.length) {
-      throw new BadRequestException('Invalid task index');
-    }
+    return updatedOnboarding;
 
-    // Update the specific task
-    Object.assign(onboarding.tasks[taskIndex], dto);
-
-    // If status is completed, set completedAt
-    if (dto.status === OnboardingTaskStatus.COMPLETED && !onboarding.tasks[taskIndex].completedAt) {
-      onboarding.tasks[taskIndex].completedAt = new Date();
-    }
-
-    // Check if all tasks are completed
-    const allCompleted = onboarding.tasks.every(
-      task => task.status === OnboardingTaskStatus.COMPLETED
-    );
-
-    if (allCompleted) {
-      onboarding.completed = true;
-      onboarding.completedAt = new Date();
-    }
-
-    return onboarding.save();
   }
 
   async deleteTask(taskId: string, taskIndex: number): Promise<OnboardingDocument> {
@@ -175,3 +260,23 @@ export class OnboardingService {
     }
   }
 }
+
+
+//extras
+
+// async deleteContract(contractId: string): Promise<void> {
+//   const result = await this.contractModel.findByIdAndDelete(contractId);
+//   if (!result) {
+//     throw new NotFoundException(`Contract with ID ${contractId} not found`);
+//   }
+// }
+
+// async getTasksByEmployee(employeeId: string): Promise<OnboardingDocument> {
+//   const onboarding = await this.onboardingModel.findOne({ employeeId: new Types.ObjectId(employeeId) }).populate('employeeId').exec();
+
+//   if (!onboarding) {
+//     throw new NotFoundException(`Onboarding record for employee ${employeeId} not found`);
+//   }
+
+//   return onboarding;
+// }
