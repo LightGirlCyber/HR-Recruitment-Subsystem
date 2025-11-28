@@ -6,7 +6,7 @@ import { Contract, ContractDocument } from '../models/contract.schema';
 import { CreateOnboardingTaskDto } from '../dto/create-onboarding-task.dto';
 import { UpdateOnboardingTaskDto } from '../dto/update-onboarding-task.dto';
 import { OnboardingTaskStatus } from 'src/enums/onboarding-task-status.enum';
-import { RecruitmentService } from './recruitment.service';
+import { NotificationService } from './notification.service'; 
 import { Offer , OfferDocument } from '../models/offer.schema';
 import { CreateContractDto } from 'src/dto/create-onboarding-contract.dto';
 import { UpdateContractDto } from 'src/dto/update-onboarding-contract.dto';
@@ -15,6 +15,7 @@ import { UpdateOnboardingDocumentDto } from 'src/dto/update-onboarding-document.
 import { DocumentDocument } from 'src/models/document.schema';
 import { Application , ApplicationDocument} from 'src/models/application.schema';
 import { ApplicationStatus } from 'src/enums/application-status.enum';
+import { Document } from '../models/document.schema';
 
 @Injectable()
 export class OnboardingService {
@@ -34,7 +35,8 @@ export class OnboardingService {
     @InjectModel(Application.name)
     private readonly applicationModel: Model<ApplicationDocument>,
     
-    private readonly recruitmentService: RecruitmentService,
+    private readonly notificationService: NotificationService,
+
 
   ) {}
 
@@ -83,7 +85,7 @@ export class OnboardingService {
 
     // Trigger: Check if employee signed
     if (!currentContract.employeeSignedAt && updatedContract.employeeSignedAt) {
-      await this.recruitmentService.createNotification({
+      await this.notificationService.createNotification({
         recipientId: hrManagerID.toString(),
         recipientModel: 'Employee',
         notificationMessageTitle: 'Contract Signed by Employee',
@@ -93,7 +95,7 @@ export class OnboardingService {
 
     // Trigger: Check if employer signed
     if (!currentContract.employerSignedAt && updatedContract.employerSignedAt) {
-      await this.recruitmentService.createNotification({
+      await this.notificationService.createNotification({
         recipientId: candidateID.toString(),
         recipientModel: 'Candidate',
         notificationMessageTitle: 'Contract Fully Executed',
@@ -116,7 +118,7 @@ export class OnboardingService {
         );
 
         // Notify IT/Facilities to prepare equipment
-        await this.recruitmentService.createNotification({
+        await this.notificationService.createNotification({
           recipientId: hrManagerID.toString(),
           recipientModel: 'Employee',
           notificationMessageTitle: 'New Hire Equipment Setup Required',
@@ -124,7 +126,7 @@ export class OnboardingService {
         });
 
         // Notify System Admin to provision system access
-        await this.recruitmentService.createNotification({
+        await this.notificationService.createNotification({
           recipientId: hrManagerID.toString(),
           recipientModel: 'Employee',
           notificationMessageTitle: 'System Access Provisioning Required',
@@ -132,7 +134,7 @@ export class OnboardingService {
         });
 
         // Notify IT for email setup
-        await this.recruitmentService.createNotification({
+        await this.notificationService.createNotification({
           recipientId: hrManagerID.toString(),
           recipientModel: 'Employee',
           notificationMessageTitle: 'Email Account Setup Required',
@@ -140,7 +142,7 @@ export class OnboardingService {
         });
 
         // Notify Payroll Officer for payroll system access
-        await this.recruitmentService.createNotification({
+        await this.notificationService.createNotification({
           recipientId: hrManagerID.toString(),
           recipientModel: 'Employee',
           notificationMessageTitle: 'Payroll System Access Required',
@@ -148,7 +150,7 @@ export class OnboardingService {
         });
 
         // Notify the new employee about account setup in progress
-        await this.recruitmentService.createNotification({
+        await this.notificationService.createNotification({
           recipientId: candidateID.toString(),
           recipientModel: 'Candidate',
           notificationMessageTitle: 'Welcome! System Setup in Progress',

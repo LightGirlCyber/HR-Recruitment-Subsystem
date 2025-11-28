@@ -19,12 +19,10 @@ import { JobTemplate, JobTemplateDocument } from 'src/models/job-template.schema
 import { JobRequisition, JobRequisitionDocument } from 'src/models/job-requisition.schema';
 import { CreateJobTemplateDto } from 'src/dto/create-job-template.dto';
 import { CreateJobRequisitionDto } from 'src/dto/create-job-requisition.dto';
-import { CreateNotificationDto } from 'src/dto/create-notification.dto';
-import { NotificationDocument } from 'src/models/notification.schema';
 import { Onboarding, OnboardingDocument } from 'src/models/onboarding.schema';
-import { OnboardingService } from './onboarding.service';
 import { ApplicationStatus } from 'src/enums/application-status.enum';
 import { Contract, ContractDocument } from 'src/models/contract.schema';
+//import { NotificationService } from './notification.service';
 
 @Injectable()
 export class RecruitmentService {
@@ -50,16 +48,14 @@ export class RecruitmentService {
     @InjectModel(JobRequisition.name)
     private readonly jobRequisitionModel: Model<JobRequisitionDocument>,
 
-    @InjectModel(Notification.name)
-    private readonly notificationModel: Model<NotificationDocument>,
-
     @InjectModel(Onboarding.name)
     private readonly onboardingModel: Model<OnboardingDocument>,
 
     @InjectModel(Contract.name)
     private readonly contractModel: Model<ContractDocument>,
 
-    private readonly onboardingService: OnboardingService,
+    // ✅ Only inject NotificationService, NOT the Notification model
+    //private readonly notificationService: NotificationService,
   ) {}
 
   // offer services
@@ -107,13 +103,13 @@ export class RecruitmentService {
     const application = await this.applicationModel.findById(newInterview.applicationId).exec();
     if (!application) throw new NotFoundException('Application not found');
 
-    // Inform candidate of interview
-    await this.createNotification({
-      recipientId: application.candidateId.toString(),
-      recipientModel: 'Candidate',
-      notificationMessageTitle: 'Interview Details',
-      notificationBody: `Your interview has been set.\nDate: ${newInterview.scheduledDate}\nInterview method: ${newInterview.method}`,
-    });
+    //  Use notificationService instead of this.createNotification
+    // await this.notificationService.createNotification({
+    //   recipientId: application.candidateId.toString(),
+    //   recipientModel: 'Candidate',
+    //   notificationMessageTitle: 'Interview Details',
+    //   notificationBody: `Your interview has been set.\nDate: ${newInterview.scheduledDate}\nInterview method: ${newInterview.method}`,
+    // });
 
     return newInterview.save();
   }
@@ -157,22 +153,19 @@ export class RecruitmentService {
     return updatedFeedback;
   }
 
-  //notification services
+  //notification services - wrapper methods
 
-  async createNotification(notificationData: CreateNotificationDto): Promise<NotificationDocument> {
-    const newNotification = new this.notificationModel(notificationData);
-    return newNotification.save();
-  }
+  // async createNotification(notificationData: any) {
+  //   return this.notificationService.createNotification(notificationData);
+  // }
 
-  async getAllNotifications(): Promise<NotificationDocument[]> {
-    return this.notificationModel.find().sort({ createdAt: -1 }).exec();
-  }
+  // async getAllNotifications() {
+  //   return this.notificationService.getAllNotifications();
+  // }
 
-  async getNotificationById(id: string): Promise<NotificationDocument> {
-    const notification = await this.notificationModel.findById(id).exec();
-    if (!notification) throw new NotFoundException('Notification not found');
-    return notification;
-  }
+  // async getNotificationById(id: string) {
+  //   return this.notificationService.getNotificationById(id);
+  // }
 
   //application services
 
@@ -185,13 +178,13 @@ export class RecruitmentService {
   async createApplication(applicationData: CreateApplicationDto): Promise<ApplicationDocument> {
     const newApplication = new this.applicationModel(applicationData);
 
-    // Create notification to notify applicant of submission
-    await this.createNotification({
-      recipientId: newApplication.candidateId.toString(),
-      recipientModel: 'Candidate',
-      notificationMessageTitle: 'Application Submitted',
-      notificationBody: 'Your application has been successfully submitted.',
-    });
+    // ✅ Use notificationService
+    // await this.notificationService.createNotification({
+    //   recipientId: newApplication.candidateId.toString(),
+    //   recipientModel: 'Candidate',
+    //   notificationMessageTitle: 'Application Submitted',
+    //   notificationBody: 'Your application has been successfully submitted.',
+    // });
 
     return newApplication.save();
   }
@@ -207,51 +200,49 @@ export class RecruitmentService {
   }
 
   async updateApplication(id: string, applicationData: UpdateApplicationDto): Promise<ApplicationDocument> {
-    const currentApplication = await this.applicationModel.findById(id);
-    if (!currentApplication) throw new NotFoundException('Application not found');
+    // const currentApplication = await this.applicationModel.findById(id);
+    // if (!currentApplication) throw new NotFoundException('Application not found');
 
     const updatedApplication = await this.applicationModel.findByIdAndUpdate(id, applicationData, { new: true });
     if (!updatedApplication) throw new NotFoundException('Application not found');
 
-    // Notify when HR is assigned for the first time
-    if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
-      await this.createNotification({
-        recipientId: updatedApplication.candidateId.toString(),
-        recipientModel: 'Candidate',
-        notificationMessageTitle: 'Application In Process',
-        notificationBody: 'Your application is now being reviewed by our HR team.',
-      });
-    }
+    // ✅ Use notificationService for all notifications
+    // if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
+    //   await this.notificationService.createNotification({
+    //     recipientId: updatedApplication.candidateId.toString(),
+    //     recipientModel: 'Candidate',
+    //     notificationMessageTitle: 'Application In Process',
+    //     notificationBody: 'Your application is now being reviewed by our HR team.',
+    //   });
+    // }
 
-    const hrId = updatedApplication.assignedHr;
+    // const hrId = updatedApplication.assignedHr;
 
-    // Trigger onboarding when status changes to OFFER
-    if (currentApplication.status !== ApplicationStatus.OFFER && updatedApplication.status === ApplicationStatus.OFFER && hrId != null) {
-      const offer = await this.offerModel.findOne({ applicationId: updatedApplication._id }).exec();
+    // if (currentApplication.status !== ApplicationStatus.OFFER && updatedApplication.status === ApplicationStatus.OFFER && hrId != null) {
+    //   const offer = await this.offerModel.findOne({ applicationId: updatedApplication._id }).exec();
 
-      if (!offer) {
-        throw new NotFoundException('Offer not found for this application');
-      }
+    //   if (!offer) {
+    //     throw new NotFoundException('Offer not found for this application');
+    //   }
 
-      const contract = await this.contractModel.findOne({ offerId: offer._id }).exec();
+    //   const contract = await this.contractModel.findOne({ offerId: offer._id }).exec();
 
-      await this.createNotification({
-        recipientId: updatedApplication.candidateId.toString(),
-        recipientModel: 'Candidate',
-        notificationMessageTitle: 'Job Offer',
-        notificationBody: `Congratulations! Please review your offer and contract.`,
-      });
-    }
+    //   await this.notificationService.createNotification({
+    //     recipientId: updatedApplication.candidateId.toString(),
+    //     recipientModel: 'Candidate',
+    //     notificationMessageTitle: 'Job Offer',
+    //     notificationBody: `Congratulations! Please review your offer and contract.`,
+    //   });
+    // }
 
-    // Notify when application is rejected
-    if (currentApplication.status !== ApplicationStatus.REJECTED && updatedApplication.status === ApplicationStatus.REJECTED) {
-      await this.createNotification({
-        recipientId: updatedApplication.candidateId.toString(),
-        recipientModel: 'Candidate',
-        notificationMessageTitle: 'Application Update',
-        notificationBody: 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.',
-      });
-    }
+    // if (currentApplication.status !== ApplicationStatus.REJECTED && updatedApplication.status === ApplicationStatus.REJECTED) {
+    //   await this.notificationService.createNotification({
+    //     recipientId: updatedApplication.candidateId.toString(),
+    //     recipientModel: 'Candidate',
+    //     notificationMessageTitle: 'Application Update',
+    //     notificationBody: 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.',
+    //   });
+    // }
 
     return updatedApplication;
   }

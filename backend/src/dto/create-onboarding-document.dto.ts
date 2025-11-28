@@ -1,4 +1,5 @@
 import { IsMongoId, IsOptional, IsEnum, IsString } from 'class-validator';
+import { DocumentType } from '../enums/document-type.enum';
 
 export class CreateOnboardingDocumentDto {
   @IsMongoId()
