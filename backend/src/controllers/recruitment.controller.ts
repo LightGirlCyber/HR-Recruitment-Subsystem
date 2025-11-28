@@ -13,14 +13,14 @@ import { UpdateJobTemplateDto } from '../dto/update-job-template.dtos';
 import { CreateJobRequisitionDto } from '../dto/create-job-requisition.dto';
 import { UpdateJobRequisitionDto } from '../dto/update-job-requisition.dto';
 import { UpdateApplicationDto } from '../dto/update-application.dto';
-import { CreateNotificationDto } from '../dto/create-notification.dto';
+import { NotificationLog, NotificationLogDocument } from '../models/notification-log.schema';
 
 @Controller('recruitment')
 export class RecruitmentController {
   constructor(private readonly recruitmentService: RecruitmentService) {}
 
-  //template routes - ✅ MOVE THESE TO THE TOP
-
+  //template routes 
+  
   @Post('templates')
   createJobTemplate(@Body() createJobTemplateDto: CreateJobTemplateDto) {
     return this.recruitmentService.createJobTemplate(createJobTemplateDto);

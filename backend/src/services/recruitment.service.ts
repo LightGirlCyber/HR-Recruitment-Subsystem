@@ -22,8 +22,7 @@ import { CreateJobRequisitionDto } from 'src/dto/create-job-requisition.dto';
 import { Onboarding, OnboardingDocument } from 'src/models/onboarding.schema';
 import { ApplicationStatus } from 'src/enums/application-status.enum';
 import { Contract, ContractDocument } from 'src/models/contract.schema';
-//import { NotificationService } from './notification.service';
-
+import { NotificationLogService } from './notification-log.service';
 @Injectable()
 export class RecruitmentService {
   constructor(
@@ -54,8 +53,8 @@ export class RecruitmentService {
     @InjectModel(Contract.name)
     private readonly contractModel: Model<ContractDocument>,
 
-    // ✅ Only inject NotificationService, NOT the Notification model
-    //private readonly notificationService: NotificationService,
+    // Only inject NotificationService, NOT the Notification model
+    private readonly notificationLogService: NotificationLogService,
   ) {}
 
   // offer services
@@ -175,16 +174,16 @@ export class RecruitmentService {
     return onboarding;
   }
 
+
   async createApplication(applicationData: CreateApplicationDto): Promise<ApplicationDocument> {
     const newApplication = new this.applicationModel(applicationData);
 
-    // ✅ Use notificationService
-    // await this.notificationService.createNotification({
-    //   recipientId: newApplication.candidateId.toString(),
-    //   recipientModel: 'Candidate',
-    //   notificationMessageTitle: 'Application Submitted',
-    //   notificationBody: 'Your application has been successfully submitted.',
-    // });
+    // Use notificationLogService
+    await this.notificationLogService.sendNotification({
+      to: newApplication.candidateId,
+      type: 'Application Submitted',
+      message: 'Your application has been successfully submitted.',
+    });
 
     return newApplication.save();
   }
@@ -200,52 +199,51 @@ export class RecruitmentService {
   }
 
   async updateApplication(id: string, applicationData: UpdateApplicationDto): Promise<ApplicationDocument> {
-    // const currentApplication = await this.applicationModel.findById(id);
-    // if (!currentApplication) throw new NotFoundException('Application not found');
+  const currentApplication = await this.applicationModel.findById(id);
+  if (!currentApplication) throw new NotFoundException('Application not found');
 
-    const updatedApplication = await this.applicationModel.findByIdAndUpdate(id, applicationData, { new: true });
-    if (!updatedApplication) throw new NotFoundException('Application not found');
+  const updatedApplication = await this.applicationModel.findByIdAndUpdate(id, applicationData, { new: true });
+  if (!updatedApplication) throw new NotFoundException('Application not found');
 
-    // ✅ Use notificationService for all notifications
-    // if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
-    //   await this.notificationService.createNotification({
-    //     recipientId: updatedApplication.candidateId.toString(),
-    //     recipientModel: 'Candidate',
-    //     notificationMessageTitle: 'Application In Process',
-    //     notificationBody: 'Your application is now being reviewed by our HR team.',
-    //   });
-    // }
-
-    // const hrId = updatedApplication.assignedHr;
-
-    // if (currentApplication.status !== ApplicationStatus.OFFER && updatedApplication.status === ApplicationStatus.OFFER && hrId != null) {
-    //   const offer = await this.offerModel.findOne({ applicationId: updatedApplication._id }).exec();
-
-    //   if (!offer) {
-    //     throw new NotFoundException('Offer not found for this application');
-    //   }
-
-    //   const contract = await this.contractModel.findOne({ offerId: offer._id }).exec();
-
-    //   await this.notificationService.createNotification({
-    //     recipientId: updatedApplication.candidateId.toString(),
-    //     recipientModel: 'Candidate',
-    //     notificationMessageTitle: 'Job Offer',
-    //     notificationBody: `Congratulations! Please review your offer and contract.`,
-    //   });
-    // }
-
-    // if (currentApplication.status !== ApplicationStatus.REJECTED && updatedApplication.status === ApplicationStatus.REJECTED) {
-    //   await this.notificationService.createNotification({
-    //     recipientId: updatedApplication.candidateId.toString(),
-    //     recipientModel: 'Candidate',
-    //     notificationMessageTitle: 'Application Update',
-    //     notificationBody: 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.',
-    //   });
-    // }
-
-    return updatedApplication;
+  // Notification 1: HR Assigned
+  if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
+    await this.notificationLogService.sendNotification({
+      to: updatedApplication.candidateId,
+      type: 'Application In Process',
+      message: 'Your application is now being reviewed by our HR team.',
+    });
   }
+
+  const hrId = updatedApplication.assignedHr;
+
+    // Notification 2: Offer Status
+  if (currentApplication.status !== ApplicationStatus.OFFER && updatedApplication.status === ApplicationStatus.OFFER && hrId != null) {
+    const offer = await this.offerModel.findOne({ applicationId: updatedApplication._id }).exec();
+
+    if (!offer) {
+      throw new NotFoundException('Offer not found for this application');
+    }
+
+    const contract = await this.contractModel.findOne({ offerId: offer._id }).exec();
+
+    await this.notificationLogService.sendNotification({
+      to: updatedApplication.candidateId,
+      type: 'Job Offer',
+      message: `Congratulations! Please review your offer and contract.${contract ? ` Contract ID: ${contract._id}` : ''}`,
+    }); 
+  }
+
+  // Notification 3: Rejected Status
+  if (currentApplication.status !== ApplicationStatus.REJECTED && updatedApplication.status === ApplicationStatus.REJECTED) {
+    await this.notificationLogService.sendNotification({
+      to: updatedApplication.candidateId,
+      type: 'Application Update',
+      message: 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.',
+    });
+  }
+
+  return updatedApplication;
+}
 
   //template services
 

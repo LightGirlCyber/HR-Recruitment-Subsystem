@@ -15,7 +15,6 @@ import { Document,DocumentSchema } from './models/document.schema';
 import { TerminationRequest,TerminationRequestSchema } from './models/termination-request.schema';
 import { ClearanceChecklist,ClearanceChecklistSchema } from './models/clearance-checklist.schema';
 import { Onboarding, OnboardingSchema } from './models/onboarding.schema';
-import { Notification, NotificationSchema } from './models/notification.schema'; 
 //import { EmployeeProfileModule } from '../employee-profile/employee-profile.module';
 
 import { RecruitmentController } from 'src/controllers/recruitment.controller';
@@ -25,11 +24,13 @@ import { OffboardingController } from 'src/controllers/offboarding.controller';
 import { RecruitmentService } from 'src/services/recruitment.service';
 import { OnboardingService } from 'src/services/onboarding.service';
 import { OffboardingService } from 'src/services/offboarding.service';
-import { NotificationService } from 'src/services/notification.service'; 
+import { NotificationLogService } from 'src/services/notification-log.service'; 
+import { NotificationLog, NotificationLogSchema } from 'src/models/notification-log.schema';
+import { TimeManagementController } from './controllers/time-management.controller';
 
 @Module({
   imports:[MongooseModule.forFeature([
-      { name: Notification.name, schema: NotificationSchema },
+      { name: NotificationLog.name, schema: NotificationLogSchema },
       { name: Onboarding.name, schema: OnboardingSchema },
       { name: JobTemplate.name, schema: JobTemplateSchema },
       { name: JobRequisition.name, schema: JobRequisitionSchema },
@@ -47,24 +48,21 @@ import { NotificationService } from 'src/services/notification.service';
   ],
 
   controllers: [
+    TimeManagementController,
     RecruitmentController,
     OnboardingController,
     OffboardingController,
   ],
 
   providers: [
-    NotificationService,
+    NotificationLogService,
     RecruitmentService,
     OnboardingService,
     OffboardingService,
   ],
 
-  // controllers: [RecruitmentController],
-  // providers: [RecruitmentService],
-  // exports:[RecruitmentService]
-
   exports: [
-    NotificationService,
+    NotificationLogService,
     RecruitmentService,
     OnboardingService,
     OffboardingService,

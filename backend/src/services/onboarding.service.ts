@@ -6,7 +6,7 @@ import { Contract, ContractDocument } from '../models/contract.schema';
 import { CreateOnboardingTaskDto } from '../dto/create-onboarding-task.dto';
 import { UpdateOnboardingTaskDto } from '../dto/update-onboarding-task.dto';
 import { OnboardingTaskStatus } from 'src/enums/onboarding-task-status.enum';
-import { NotificationService } from './notification.service'; 
+import { NotificationLogService } from './notification-log.service'; 
 import { Offer , OfferDocument } from '../models/offer.schema';
 import { CreateContractDto } from 'src/dto/create-onboarding-contract.dto';
 import { UpdateContractDto } from 'src/dto/update-onboarding-contract.dto';
@@ -35,7 +35,7 @@ export class OnboardingService {
     @InjectModel(Application.name)
     private readonly applicationModel: Model<ApplicationDocument>,
     
-    private readonly notificationService: NotificationService,
+    private readonly notificationLogService: NotificationLogService,
 
 
   ) {}
@@ -85,21 +85,19 @@ export class OnboardingService {
 
     // Trigger: Check if employee signed
     if (!currentContract.employeeSignedAt && updatedContract.employeeSignedAt) {
-      await this.notificationService.createNotification({
-        recipientId: hrManagerID.toString(),
-        recipientModel: 'Employee',
-        notificationMessageTitle: 'Contract Signed by Employee',
-        notificationBody: `Employee has signed the contract for offer ${updatedContract.offerId}`,
+      await this.notificationLogService.sendNotification({
+        to: hrManagerID,
+        type: 'Contract Signed by Employee',
+        message: `Employee has signed the contract for offer ${updatedContract.offerId}`,
       });
     }
 
     // Trigger: Check if employer signed
     if (!currentContract.employerSignedAt && updatedContract.employerSignedAt) {
-      await this.notificationService.createNotification({
-        recipientId: candidateID.toString(),
-        recipientModel: 'Candidate',
-        notificationMessageTitle: 'Contract Fully Executed',
-        notificationBody: `Your employment contract has been fully signed. Welcome aboard!`,
+      await this.notificationLogService.sendNotification({
+        to: candidateID,
+        type: 'Contract Fully Executed',
+        message: 'Your employment contract has been fully signed. Welcome aboard!',
       });
     }
 
@@ -118,43 +116,38 @@ export class OnboardingService {
         );
 
         // Notify IT/Facilities to prepare equipment
-        await this.notificationService.createNotification({
-          recipientId: hrManagerID.toString(),
-          recipientModel: 'Employee',
-          notificationMessageTitle: 'New Hire Equipment Setup Required',
-          notificationBody: `New hire equipment and workspace setup needed for employee ID: ${offer.candidateId}. Please reserve: desk, laptop, access card, and other equipment.`,
+        await this.notificationLogService.sendNotification({
+          to: hrManagerID,
+          type: 'New Hire Equipment Setup Required',
+          message: `New hire equipment and workspace setup needed for employee ID: ${offer.candidateId}. Please reserve: desk, laptop, access card, and other equipment.`,
         });
 
         // Notify System Admin to provision system access
-        await this.notificationService.createNotification({
-          recipientId: hrManagerID.toString(),
-          recipientModel: 'Employee',
-          notificationMessageTitle: 'System Access Provisioning Required',
-          notificationBody: `New hire requires system access provisioning for employee ID: ${offer.candidateId}. Please set up: Email account, Payroll system access, Internal systems access, VPN credentials, and other required system permissions.`,
+        await this.notificationLogService.sendNotification({
+          to: hrManagerID,
+          type: 'System Access Provisioning Required',
+          message: `New hire requires system access provisioning for employee ID: ${offer.candidateId}. Please set up: Email account, Payroll system access, Internal systems access, VPN credentials, and other required system permissions.`,
         });
 
         // Notify IT for email setup
-        await this.notificationService.createNotification({
-          recipientId: hrManagerID.toString(),
-          recipientModel: 'Employee',
-          notificationMessageTitle: 'Email Account Setup Required',
-          notificationBody: `Please create email account and configure access for new hire (Employee ID: ${offer.candidateId}). Ensure email is active before Day 1.`,
+        await this.notificationLogService.sendNotification({
+          to: hrManagerID,
+          type: 'Email Account Setup Required',
+          message: `Please create email account and configure access for new hire (Employee ID: ${offer.candidateId}). Ensure email is active before Day 1.`,
         });
 
         // Notify Payroll Officer for payroll system access
-        await this.notificationService.createNotification({
-          recipientId: hrManagerID.toString(),
-          recipientModel: 'Employee',
-          notificationMessageTitle: 'Payroll System Access Required',
-          notificationBody: `New hire needs payroll system access (Employee ID: ${offer.candidateId}). Please provision account and send credentials securely.`,
+        await this.notificationLogService.sendNotification({
+          to: hrManagerID,
+          type: 'Payroll System Access Required',
+          message: `New hire needs payroll system access (Employee ID: ${offer.candidateId}). Please provision account and send credentials securely.`,
         });
 
         // Notify the new employee about account setup in progress
-        await this.notificationService.createNotification({
-          recipientId: candidateID.toString(),
-          recipientModel: 'Candidate',
-          notificationMessageTitle: 'Welcome! System Setup in Progress',
-          notificationBody: `Welcome to the team! Our IT team is setting up your email, payroll access, and internal systems. You will receive your credentials before your start date.`,
+        await this.notificationLogService.sendNotification({
+          to: candidateID,
+          type: 'Welcome! System Setup in Progress',
+          message: 'Welcome to the team! Our IT team is setting up your email, payroll access, and internal systems. You will receive your credentials before your start date.',
         });
       }
     }
