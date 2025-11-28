@@ -14,9 +14,23 @@ import { Contract,ContractSchema } from './models/contract.schema';
 import { Document,DocumentSchema } from './models/document.schema';
 import { TerminationRequest,TerminationRequestSchema } from './models/termination-request.schema';
 import { ClearanceChecklist,ClearanceChecklistSchema } from './models/clearance-checklist.schema';
+import { Onboarding, OnboardingSchema } from './models/onboarding.schema';
+import { Notification, NotificationSchema } from './models/notification.schema'; 
 //import { EmployeeProfileModule } from '../employee-profile/employee-profile.module';
+
+import { RecruitmentController } from 'src/controllers/recruitment.controller';
+import { OnboardingController } from 'src/controllers/onboarding.controller';
+import { OffboardingController } from 'src/controllers/offboarding.controller';
+
+import { RecruitmentService } from 'src/services/recruitment.service';
+import { OnboardingService } from 'src/services/onboarding.service';
+import { OffboardingService } from 'src/services/offboarding.service';
+import { NotificationService } from 'src/services/notification.service'; 
+
 @Module({
   imports:[MongooseModule.forFeature([
+      { name: Notification.name, schema: NotificationSchema },
+      { name: Onboarding.name, schema: OnboardingSchema },
       { name: JobTemplate.name, schema: JobTemplateSchema },
       { name: JobRequisition.name, schema: JobRequisitionSchema },
       { name: Application.name, schema: ApplicationSchema },
@@ -31,9 +45,30 @@ import { ClearanceChecklist,ClearanceChecklistSchema } from './models/clearance-
       { name: ClearanceChecklist.name, schema: ClearanceChecklistSchema },
     ]), //EmployeeProfileModule
   ],
+
+  controllers: [
+    RecruitmentController,
+    OnboardingController,
+    OffboardingController,
+  ],
+
+  providers: [
+    NotificationService,
+    RecruitmentService,
+    OnboardingService,
+    OffboardingService,
+  ],
+
   // controllers: [RecruitmentController],
   // providers: [RecruitmentService],
   // exports:[RecruitmentService]
+
+  exports: [
+    NotificationService,
+    RecruitmentService,
+    OnboardingService,
+    OffboardingService,
+  ]
 
 })
 export class RecruitmentModule {}

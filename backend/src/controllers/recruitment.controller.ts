@@ -19,6 +19,60 @@ import { CreateNotificationDto } from '../dto/create-notification.dto';
 export class RecruitmentController {
   constructor(private readonly recruitmentService: RecruitmentService) {}
 
+  //template routes - ✅ MOVE THESE TO THE TOP
+
+  @Post('templates')
+  createJobTemplate(@Body() createJobTemplateDto: CreateJobTemplateDto) {
+    return this.recruitmentService.createJobTemplate(createJobTemplateDto);
+  }
+
+  @Get('templates')
+  getAllJobTemplates() {
+    return this.recruitmentService.getAllJobTemplates();
+  }
+
+  @Get('templates/:id')
+  getJobTemplate(@Param('id') id: string) {
+    return this.recruitmentService.getJobTemplate(id);
+  }
+
+  @Patch('templates/:id')
+  updateJobTemplate(@Param('id') templateId: string, @Body() dto: UpdateJobTemplateDto) {
+    return this.recruitmentService.updateJobTemplate(templateId, dto);
+  }
+
+  @Delete('templates/:id')
+  deleteJobTemplate(@Param('id') id: string) {
+    return this.recruitmentService.deleteJobTemplate(id);
+  }
+
+  // requisition routes
+
+  @Post('requisitions/:templateId')
+  createJobRequisition(@Param('templateId') templateId: string, @Body() createJobRequisitionDto: CreateJobRequisitionDto) {
+    return this.recruitmentService.createJobRequisition(createJobRequisitionDto, templateId);
+  }
+
+  @Get('requisitions')
+  getAllJobRequisitions() {
+    return this.recruitmentService.getAllJobRequisitions();
+  }
+
+  @Get('requisitions/:id')
+  getJobRequisition(@Param('id') id: string) {
+    return this.recruitmentService.getJobRequisition(id);
+  }
+
+  @Patch('requisitions/:id')
+  updateJobRequisition(@Param('id') id: string, @Body() dto: UpdateJobRequisitionDto) {
+    return this.recruitmentService.updateJobRequisition(id, dto);
+  }
+
+  @Delete('requisitions/:id')
+  deleteJobRequisition(@Param('id') id: string) {
+    return this.recruitmentService.deleteJobRequisition(id);
+  }
+
   //offer routes
 
   @Post('offers')
@@ -119,74 +173,20 @@ export class RecruitmentController {
     return this.recruitmentService.updateApplication(id ,updateApplicationDto )
   }
 
-  //template routes
-
-  @Post('templates')
-  createJobTemplate(@Body() createJobTemplateDto: CreateJobTemplateDto) {
-    return this.recruitmentService.createJobTemplate(createJobTemplateDto);
-  }
-
-  @Get('templates')
-  getAllJobTemplates() {
-    return this.recruitmentService.getAllJobTemplates();
-  }
-
-  @Get('templates/:id')
-  getJobTemplate(@Param('id') id: string) {
-    return this.recruitmentService.getJobTemplate(id);
-  }
-
-  @Patch('templates/:id')
-  updateJobTemplate(@Param('id') templateId: string, @Body() dto: UpdateJobTemplateDto) {
-    return this.recruitmentService.updateJobTemplate(templateId, dto);
-  }
-
-  @Delete('templates/:id')
-  deleteJobTemplate(@Param('id') id: string) {
-    return this.recruitmentService.deleteJobTemplate(id);
-  }
-
-  // requisition routes
-
-  @Post('requisitions/:templateId')
-  createJobRequisition(@Param('templateId') templateId: string, @Body() createJobRequisitionDto: CreateJobRequisitionDto) {
-    return this.recruitmentService.createJobRequisition(createJobRequisitionDto, templateId);
-  }
-
-  @Get('requisitions')
-  getAllJobRequisitions() {
-    return this.recruitmentService.getAllJobRequisitions();
-  }
-
-  @Get('requisitions/:id')
-  getJobRequisition(@Param('id') id: string) {
-    return this.recruitmentService.getJobRequisition(id);
-  }
-
-  @Patch('requisitions/:id')
-  updateJobRequisition(@Param('id') id: string, @Body() dto: UpdateJobRequisitionDto) {
-    return this.recruitmentService.updateJobRequisition(id, dto);
-  }
-
-  @Delete('requisitions/:id')
-  deleteJobRequisition(@Param('id') id: string) {
-    return this.recruitmentService.deleteJobRequisition(id);
-  }
-
   //notification routes
 
-  @Post()
-  createNotification(@Body() createNotificationDto: CreateNotificationDto) {
-    return this.recruitmentService.createNotification(createNotificationDto);
-  }
+  // @Post('notifications')
+  // createNotification(@Body() createNotificationDto: CreateNotificationDto) {
+  //   return this.recruitmentService.createNotification(createNotificationDto);
+  // }
 
-  @Get()
-  getAllNotifications() {
-    return this.recruitmentService.getAllNotifications();
-  }
+  // @Get('notifications')
+  // getAllNotifications() {
+  //   return this.recruitmentService.getAllNotifications();
+  // }
 
-  @Get(':id')
-  getNotificationById(@Param('id') id: string) {
-    return this.recruitmentService.getNotificationById(id);
-  }
+  // @Get('notifications/:id')
+  // getNotificationById(@Param('id') id: string) {
+  //   return this.recruitmentService.getNotificationById(id);
+  // }
 }
