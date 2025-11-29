@@ -1,1 +1,1 @@
-Recruitment subsystem
+Recruitment Subsystem handle different phases of recruiting including recuitment phase, onboarding phase and offboarding phase 
