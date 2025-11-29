@@ -23,6 +23,9 @@ import { Onboarding, OnboardingDocument } from 'src/models/onboarding.schema';
 import { ApplicationStatus } from 'src/enums/application-status.enum';
 import { Contract, ContractDocument } from 'src/models/contract.schema';
 import { NotificationLogService } from './notification-log.service';
+import { ApplicationStage } from 'src/enums/application-stage.enum';
+import { ApplicationStatusHistory, ApplicationStatusHistoryDocument } from 'src/models/application-history.schema';
+
 @Injectable()
 export class RecruitmentService {
   constructor(
@@ -53,6 +56,9 @@ export class RecruitmentService {
     @InjectModel(Contract.name)
     private readonly contractModel: Model<ContractDocument>,
 
+    @InjectModel(ApplicationStatusHistory.name)
+    private readonly applicationHistoryModel: Model<ApplicationStatusHistoryDocument>,
+
     // Only inject NotificationService, NOT the Notification model
     private readonly notificationLogService: NotificationLogService,
   ) {}
@@ -60,19 +66,27 @@ export class RecruitmentService {
   // offer services
 
   async createOffer(jobOfferData: CreateJobOfferDto): Promise<OfferDocument> {
-    const newOffer = new this.offerModel(jobOfferData);
-    return newOffer.save();
-  }
+  const newOffer = new this.offerModel(jobOfferData);
+  const savedOffer = await newOffer.save();
 
-  async getAllOffers(): Promise<OfferDocument[]> {
-    return this.offerModel.find().exec();
-  }
+  await this.notificationLogService.sendNotification({
+    to: savedOffer.candidateId,
+    type: 'Job Offer',
+    message: 'Congratulations! Please review your job offer.',
+  });
+
+  return savedOffer;
+}
 
   async getOffer(id: string): Promise<OfferDocument> {
     const offer = await this.offerModel.findById(id).exec();
     if (!offer) throw new NotFoundException('offer not found');
     return offer;
   }
+
+  async getAllOffers(): Promise<OfferDocument[]> {
+  return this.offerModel.find().exec();
+}
 
   async updateOffer(id: string, jobOfferData: UpdateJobOfferDto): Promise<OfferDocument> {
     const updateOffer = await this.offerModel.findByIdAndUpdate(id, jobOfferData, { new: true });
@@ -96,22 +110,19 @@ export class RecruitmentService {
   //interview services
 
   async createInterview(interviewData: CreateInterviewDto): Promise<InterviewDocument> {
-    const newInterview = new this.interviewModel(interviewData);
+  const newInterview = new this.interviewModel(interviewData);
 
-    // Get application to find candidateId
-    const application = await this.applicationModel.findById(newInterview.applicationId).exec();
-    if (!application) throw new NotFoundException('Application not found');
+  const application = await this.applicationModel.findById(newInterview.applicationId).exec();
+  if (!application) throw new NotFoundException('Application not found');
 
-    //  Use notificationService instead of this.createNotification
-    // await this.notificationService.createNotification({
-    //   recipientId: application.candidateId.toString(),
-    //   recipientModel: 'Candidate',
-    //   notificationMessageTitle: 'Interview Details',
-    //   notificationBody: `Your interview has been set.\nDate: ${newInterview.scheduledDate}\nInterview method: ${newInterview.method}`,
-    // });
+  await this.notificationLogService.sendNotification({
+    to: application.candidateId,
+    type: 'Interview Details',
+    message: `Your interview has been set.\nDate: ${newInterview.scheduledDate}\nInterview method: ${newInterview.method}`,
+  });
 
-    return newInterview.save();
-  }
+  return newInterview.save();
+}
 
   async getAllInterviews(): Promise<InterviewDocument[]> {
     return this.interviewModel.find().exec();
@@ -129,10 +140,28 @@ export class RecruitmentService {
     return updatedInterview;
   }
 
+  //allow HR to see all interviews a panel member is assigned to to avoid schedule conflicts
+  async getInterviewsByPanelMember(userId: string): Promise<InterviewDocument[]> {
+  return this.interviewModel
+    .find({ panel: userId })
+    .populate('applicationId')
+    .sort({ scheduledDate: 1 })
+    .exec();
+}
+
   //feedback services
 
   async createFeedback(feedbackData: CreateFeedbackDto): Promise<AssessmentResultDocument> {
     const newFeedback = new this.assessmentResultModel(feedbackData);
+
+    const savedFeedback = await newFeedback.save();
+
+    //autlink feedback to interview
+    await this.interviewModel.findByIdAndUpdate(
+    feedbackData.interviewId,
+    { feedbackId: savedFeedback._id }
+    );
+
     return newFeedback.save();
   }
 
@@ -146,33 +175,23 @@ export class RecruitmentService {
     return feedback;
   }
 
+  //multiple panel members can create feedback during an interview - could be useful for HR to view all feedback
+//   async getFeedbackByInterview(interviewId: string): Promise<AssessmentResultDocument[]> {
+//   return this.assessmentResultModel
+//     .find({ interviewId })
+//     .populate('interviewerId')
+//     .exec();
+// }
+
+
   async updateFeedback(id: string, feedbackData: UpdateFeedbackDto): Promise<AssessmentResultDocument> {
     const updatedFeedback = await this.assessmentResultModel.findByIdAndUpdate(id, feedbackData, { new: true });
     if (!updatedFeedback) throw new NotFoundException('feedback not found');
     return updatedFeedback;
   }
 
-  //notification services - wrapper methods
-
-  // async createNotification(notificationData: any) {
-  //   return this.notificationService.createNotification(notificationData);
-  // }
-
-  // async getAllNotifications() {
-  //   return this.notificationService.getAllNotifications();
-  // }
-
-  // async getNotificationById(id: string) {
-  //   return this.notificationService.getNotificationById(id);
-  // }
 
   //application services
-
-  async findByEmployeeId(employeeId: string): Promise<OnboardingDocument> {
-    const onboarding = await this.onboardingModel.findOne({ employeeId });
-    if (!onboarding) throw new NotFoundException('Onboarding not found');
-    return onboarding;
-  }
 
 
   async createApplication(applicationData: CreateApplicationDto): Promise<ApplicationDocument> {
@@ -205,6 +224,19 @@ export class RecruitmentService {
   const updatedApplication = await this.applicationModel.findByIdAndUpdate(id, applicationData, { new: true });
   if (!updatedApplication) throw new NotFoundException('Application not found');
 
+  //Track history when stage or status changes
+  if (currentApplication.currentStage !== updatedApplication.currentStage || currentApplication.status !== updatedApplication.status) {
+    const changedBy = updatedApplication.assignedHr
+    await this.createApplicationHistory({
+      applicationId: updatedApplication._id,
+      oldStage: currentApplication.currentStage,
+      newStage: updatedApplication.currentStage,
+      oldStatus: currentApplication.status,
+      newStatus: updatedApplication.status,
+      changedBy: changedBy, // Use HR who made the change
+    });
+  }
+
   // Notification 1: HR Assigned
   if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
     await this.notificationLogService.sendNotification({
@@ -216,21 +248,17 @@ export class RecruitmentService {
 
   const hrId = updatedApplication.assignedHr;
 
-    // Notification 2: Offer Status
-  if (currentApplication.status !== ApplicationStatus.OFFER && updatedApplication.status === ApplicationStatus.OFFER && hrId != null) {
-    const offer = await this.offerModel.findOne({ applicationId: updatedApplication._id }).exec();
-
-    if (!offer) {
-      throw new NotFoundException('Offer not found for this application');
-    }
-
-    const contract = await this.contractModel.findOne({ offerId: offer._id }).exec();
-
+  // Notification 2: Offer Status
+  if (
+    currentApplication.status !== ApplicationStatus.OFFER && 
+    updatedApplication.status === ApplicationStatus.OFFER && 
+    hrId != null
+  ) {
     await this.notificationLogService.sendNotification({
       to: updatedApplication.candidateId,
       type: 'Job Offer',
-      message: `Congratulations! Please review your offer and contract.${contract ? ` Contract ID: ${contract._id}` : ''}`,
-    }); 
+      message: 'Congratulations! You have received a job offer. HR will contact you with details soon.',
+    });
   }
 
   // Notification 3: Rejected Status
@@ -243,6 +271,17 @@ export class RecruitmentService {
   }
 
   return updatedApplication;
+}
+
+  //application history service
+
+  private async createApplicationHistory(historyData: any): Promise<ApplicationStatusHistoryDocument> {
+  const newHistory = new this.applicationHistoryModel(historyData);
+  return newHistory.save();
+}
+
+async getApplicationHistory(applicationId: string): Promise<ApplicationStatusHistoryDocument[]> {
+  return this.applicationHistoryModel.find({ applicationId }).populate('changedBy').sort({ createdAt: -1 }).exec();
 }
 
   //template services
