@@ -25,6 +25,10 @@ import { Contract, ContractDocument } from 'src/models/contract.schema';
 import { NotificationLogService } from './notification-log.service';
 import { ApplicationStage } from 'src/enums/application-stage.enum';
 import { ApplicationStatusHistory, ApplicationStatusHistoryDocument } from 'src/models/application-history.schema';
+import { OnboardingService } from './onboarding.service';
+import { OfferResponseStatus } from 'src/enums/offer-response-status.enum';
+import { OnboardingTaskStatus } from 'src/enums/onboarding-task-status.enum';
+
 
 @Injectable()
 export class RecruitmentService {
@@ -61,6 +65,7 @@ export class RecruitmentService {
 
     // Only inject NotificationService, NOT the Notification model
     private readonly notificationLogService: NotificationLogService,
+    private readonly onboardingService: OnboardingService,
   ) {}
 
   // offer services
@@ -78,20 +83,75 @@ export class RecruitmentService {
   return savedOffer;
 }
 
-  async getOffer(id: string): Promise<OfferDocument> {
-    const offer = await this.offerModel.findById(id).exec();
-    if (!offer) throw new NotFoundException('offer not found');
-    return offer;
-  }
-
   async getAllOffers(): Promise<OfferDocument[]> {
-  return this.offerModel.find().exec();
+  return this.offerModel
+    .find()
+    /*.populate('candidateId') */
+    .populate('applicationId')
+    .exec();
+}
+
+async getOffer(id: string): Promise<OfferDocument> {
+  const offer = await this.offerModel
+    .findById(id)
+      /*.populate('candidateId') */
+      /*.populate('applicationId') */
+    .exec();
+    
+  if (!offer) throw new NotFoundException('offer not found');
+  return offer;
 }
 
   async updateOffer(id: string, jobOfferData: UpdateJobOfferDto): Promise<OfferDocument> {
-    const updateOffer = await this.offerModel.findByIdAndUpdate(id, jobOfferData, { new: true });
-    if (!updateOffer) throw new NotFoundException('offer not found');
-    return updateOffer;
+    const currentOffer = await this.offerModel.findById(id);
+    if (!currentOffer) throw new NotFoundException('offer not found');
+
+    const updatedOffer = await this.offerModel.findByIdAndUpdate(id, jobOfferData, { new: true });
+    if (!updatedOffer) throw new NotFoundException('offer not found');
+
+    // Trigger pre-boarding when offer is accepted
+    if (
+      currentOffer.applicantResponse !== OfferResponseStatus.ACCEPTED && 
+      updatedOffer.applicantResponse === OfferResponseStatus.ACCEPTED
+    ) {
+      const startDate = updatedOffer.deadline || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      
+      // Create onboarding record for contract signing
+      await this.onboardingService.createOnboardingTask({
+        employeeId: updatedOffer.candidateId.toString(),
+        name: 'Contract Signing',
+        status: OnboardingTaskStatus.PENDING,
+        deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
+        notes: 'Review and sign employment contract before start date',
+      });
+
+      // Create onboarding record for forms
+      await this.onboardingService.createOnboardingTask({
+        employeeId: updatedOffer.candidateId.toString(),
+        name: 'Complete Personal Forms',
+        status: OnboardingTaskStatus.PENDING,
+        deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
+        notes: 'Fill out tax forms, emergency contact, and bank details',
+      });
+
+      // Create onboarding record for documents
+      await this.onboardingService.createOnboardingTask({
+        employeeId: updatedOffer.candidateId.toString(),
+        name: 'Submit Required Documents',
+        status: OnboardingTaskStatus.PENDING,
+        deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
+        notes: 'Upload ID, certificates, and other required documents',
+      });
+
+      // Send notification
+      await this.notificationLogService.sendNotification({
+        to: updatedOffer.candidateId,
+        type: 'Pre-Boarding Tasks',
+        message: 'Welcome! Please complete your pre-boarding tasks before your start date: contract signing, personal forms, and document submission.',
+      });
+    }
+
+    return updatedOffer;
   }
 
   //referral services
@@ -115,13 +175,27 @@ export class RecruitmentService {
   const application = await this.applicationModel.findById(newInterview.applicationId).exec();
   if (!application) throw new NotFoundException('Application not found');
 
+  const savedInterview = await newInterview.save();
+
+  // Notify candidate
   await this.notificationLogService.sendNotification({
     to: application.candidateId,
-    type: 'Interview Details',
-    message: `Your interview has been set.\nDate: ${newInterview.scheduledDate}\nInterview method: ${newInterview.method}`,
+    type: 'Interview Scheduled',
+    message: `Your interview has been scheduled.\nDate: ${savedInterview.scheduledDate}\nMethod: ${savedInterview.method}\n${savedInterview.videoLink ? `Link: ${savedInterview.videoLink}` : ''}`,
   });
 
-  return newInterview.save();
+  // NEW: Notify each panel member (interviewers/recruiters)
+  if (savedInterview.panel && savedInterview.panel.length > 0) {
+    for (const panelMemberId of savedInterview.panel) {
+      await this.notificationLogService.sendNotification({
+        to: panelMemberId,
+        type: 'Interview Panel Assignment',
+        message: `You have been assigned to an interview panel.\nDate: ${savedInterview.scheduledDate}\nStage: ${savedInterview.stage}\nMethod: ${savedInterview.method}\n${savedInterview.videoLink ? `Link: ${savedInterview.videoLink}` : ''}`,
+      });
+    }
+  }
+
+  return savedInterview;
 }
 
   async getAllInterviews(): Promise<InterviewDocument[]> {
@@ -207,72 +281,117 @@ export class RecruitmentService {
     return newApplication.save();
   }
 
-  async getAllApplications(): Promise<ApplicationDocument[]> {
-    return this.applicationModel.find().exec();
-  }
-
-  async getApplication(id: string): Promise<ApplicationDocument> {
-    const application = await this.applicationModel.findById(id).exec();
-    if (!application) throw new NotFoundException('application not found');
-    return application;
-  }
-
-  async updateApplication(id: string, applicationData: UpdateApplicationDto): Promise<ApplicationDocument> {
-  const currentApplication = await this.applicationModel.findById(id);
-  if (!currentApplication) throw new NotFoundException('Application not found');
-
-  const updatedApplication = await this.applicationModel.findByIdAndUpdate(id, applicationData, { new: true });
-  if (!updatedApplication) throw new NotFoundException('Application not found');
-
-  //Track history when stage or status changes
-  if (currentApplication.currentStage !== updatedApplication.currentStage || currentApplication.status !== updatedApplication.status) {
-    const changedBy = updatedApplication.assignedHr
-    await this.createApplicationHistory({
-      applicationId: updatedApplication._id,
-      oldStage: currentApplication.currentStage,
-      newStage: updatedApplication.currentStage,
-      oldStatus: currentApplication.status,
-      newStatus: updatedApplication.status,
-      changedBy: changedBy, // Use HR who made the change
-    });
-  }
-
-  // Notification 1: HR Assigned
-  if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
-    await this.notificationLogService.sendNotification({
-      to: updatedApplication.candidateId,
-      type: 'Application In Process',
-      message: 'Your application is now being reviewed by our HR team.',
-    });
-  }
-
-  const hrId = updatedApplication.assignedHr;
-
-  // Notification 2: Offer Status
-  if (
-    currentApplication.status !== ApplicationStatus.OFFER && 
-    updatedApplication.status === ApplicationStatus.OFFER && 
-    hrId != null
-  ) {
-    await this.notificationLogService.sendNotification({
-      to: updatedApplication.candidateId,
-      type: 'Job Offer',
-      message: 'Congratulations! You have received a job offer. HR will contact you with details soon.',
-    });
-  }
-
-  // Notification 3: Rejected Status
-  if (currentApplication.status !== ApplicationStatus.REJECTED && updatedApplication.status === ApplicationStatus.REJECTED) {
-    await this.notificationLogService.sendNotification({
-      to: updatedApplication.candidateId,
-      type: 'Application Update',
-      message: 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.',
-    });
-  }
-
-  return updatedApplication;
+ async getAllApplications(): Promise<ApplicationDocument[]> {
+  return this.applicationModel
+    .find()
+    /*.populate('candidateId') */
+    .populate('requisitionId')
+    .exec();
 }
 
+async getApplication(id: string): Promise<ApplicationDocument> {
+  const application = await this.applicationModel
+    .findById(id)
+   /* .populate('candidateId') */
+    .populate('requisitionId')
+    .exec();
+    
+  if (!application) throw new NotFoundException('application not found');
+  return application;
+}
+
+  async updateApplication(id: string, applicationData: UpdateApplicationDto): Promise<ApplicationDocument> {
+    const currentApplication = await this.applicationModel.findById(id);
+    if (!currentApplication) throw new NotFoundException('Application not found');
+
+    const updatedApplication = await this.applicationModel.findByIdAndUpdate(id, applicationData, { new: true });
+    if (!updatedApplication) throw new NotFoundException('Application not found');
+
+    // Track history when stage or status changes
+    if (currentApplication.currentStage !== updatedApplication.currentStage || currentApplication.status !== updatedApplication.status) {
+      const changedBy = updatedApplication.assignedHr;
+      await this.createApplicationHistory({
+        applicationId: updatedApplication._id,
+        oldStage: currentApplication.currentStage,
+        newStage: updatedApplication.currentStage,
+        oldStatus: currentApplication.status,
+        newStatus: updatedApplication.status,
+        changedBy: changedBy,
+      });
+    }
+
+    //  Notify on HR Assignment
+    if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
+      await this.notificationLogService.sendNotification({
+        to: updatedApplication.candidateId,
+        type: 'Application In Process',
+        message: 'Your application is now being reviewed by our HR team.',
+      });
+    }
+
+    //  Notify on stage changes
+    if (currentApplication.currentStage !== updatedApplication.currentStage) {
+      let stageMessage = '';
+      
+      switch (updatedApplication.currentStage) {
+        case ApplicationStage.SCREENING:
+          stageMessage = 'Your application is being screened by our recruitment team.';
+          break;
+        case ApplicationStage.DEPARTMENT_INTERVIEW:
+          stageMessage = 'Your application has progressed to the department interview stage.';
+          break;
+        case ApplicationStage.HR_INTERVIEW:
+          stageMessage = 'Your application has progressed to the HR interview stage.';
+          break;
+        case ApplicationStage.OFFER:
+          stageMessage = 'Congratulations! Your application has reached the offer stage.';
+          break;
+        default:
+          stageMessage = `Your application stage has been updated to: ${updatedApplication.currentStage}`;
+      }
+
+      await this.notificationLogService.sendNotification({
+        to: updatedApplication.candidateId,
+        type: 'Application Stage Update',
+        message: stageMessage,
+      });
+    }
+
+    // Notify on status changes
+    if (currentApplication.status !== updatedApplication.status) {
+      let statusMessage = '';
+      
+      switch (updatedApplication.status) {
+        case ApplicationStatus.SUBMITTED:
+          statusMessage = 'Your application has been submitted successfully.';
+          break;
+        case ApplicationStatus.IN_PROCESS:
+          statusMessage = 'Your application is currently being processed.';
+          break;
+        case ApplicationStatus.OFFER:
+          statusMessage = 'Congratulations! You have received a job offer. HR will contact you with details soon.';
+          break;
+        case ApplicationStatus.HIRED:
+          statusMessage = 'Congratulations! You have been hired. Welcome to the team!';
+          break;
+        case ApplicationStatus.REJECTED:
+          statusMessage = 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.';
+          break;
+        default:
+          statusMessage = `Your application status has been updated to: ${updatedApplication.status}`;
+      }
+
+      await this.notificationLogService.sendNotification({
+        to: updatedApplication.candidateId,
+        type: 'Application Status Update',
+        message: statusMessage,
+      });
+    }
+
+    return updatedApplication;
+  }
+
+ 
   //application history service
 
   private async createApplicationHistory(historyData: any): Promise<ApplicationStatusHistoryDocument> {
@@ -355,3 +474,60 @@ async getApplicationHistory(applicationId: string): Promise<ApplicationStatusHis
     return deletedRequisition;
   }
 }
+
+
+//  async updateApplication(id: string, applicationData: UpdateApplicationDto): Promise<ApplicationDocument> {
+//   const currentApplication = await this.applicationModel.findById(id);
+//   if (!currentApplication) throw new NotFoundException('Application not found');
+
+//   const updatedApplication = await this.applicationModel.findByIdAndUpdate(id, applicationData, { new: true });
+//   if (!updatedApplication) throw new NotFoundException('Application not found');
+
+//   //Track history when stage or status changes
+//   if (currentApplication.currentStage !== updatedApplication.currentStage || currentApplication.status !== updatedApplication.status) {
+//     const changedBy = updatedApplication.assignedHr
+//     await this.createApplicationHistory({
+//       applicationId: updatedApplication._id,
+//       oldStage: currentApplication.currentStage,
+//       newStage: updatedApplication.currentStage,
+//       oldStatus: currentApplication.status,
+//       newStatus: updatedApplication.status,
+//       changedBy: changedBy, // Use HR who made the change
+//     });
+//   }
+
+//   // Notification 1: HR Assigned
+//   if (!currentApplication.assignedHr && updatedApplication.assignedHr) {
+//     await this.notificationLogService.sendNotification({
+//       to: updatedApplication.candidateId,
+//       type: 'Application In Process',
+//       message: 'Your application is now being reviewed by our HR team.',
+//     });
+//   }
+
+//   const hrId = updatedApplication.assignedHr;
+
+//   // Notification 2: Offer Status
+//   if (
+//     currentApplication.status !== ApplicationStatus.OFFER && 
+//     updatedApplication.status === ApplicationStatus.OFFER && 
+//     hrId != null
+//   ) {
+//     await this.notificationLogService.sendNotification({
+//       to: updatedApplication.candidateId,
+//       type: 'Job Offer',
+//       message: 'Congratulations! You have received a job offer. HR will contact you with details soon.',
+//     });
+//   }
+
+//   // Notification 3: Rejected Status
+//   if (currentApplication.status !== ApplicationStatus.REJECTED && updatedApplication.status === ApplicationStatus.REJECTED) {
+//     await this.notificationLogService.sendNotification({
+//       to: updatedApplication.candidateId,
+//       type: 'Application Update',
+//       message: 'Thank you for your interest. Unfortunately, we have decided to move forward with other candidates.',
+//     });
+//   }
+
+//   return updatedApplication;
+// }

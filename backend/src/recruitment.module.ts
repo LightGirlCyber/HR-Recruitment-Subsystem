@@ -1,6 +1,4 @@
 import { Module } from '@nestjs/common';
-//import { RecruitmentController } from './recruitment.controller';
-//import { RecruitmentService } from './recruitment.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { JobTemplate, JobTemplateSchema } from './models/job-template.schema';
 import { JobRequisition,JobRequisitionSchema } from './models/job-requisition.schema';
@@ -16,6 +14,8 @@ import { TerminationRequest,TerminationRequestSchema } from './models/terminatio
 import { ClearanceChecklist,ClearanceChecklistSchema } from './models/clearance-checklist.schema';
 import { Onboarding, OnboardingSchema } from './models/onboarding.schema';
 //import { EmployeeProfileModule } from '../employee-profile/employee-profile.module';
+// import time managemnt module and remove time management schema
+
 
 import { RecruitmentController } from 'src/controllers/recruitment.controller';
 import { OnboardingController } from 'src/controllers/onboarding.controller';
