@@ -206,11 +206,11 @@ export class OnboardingService {
 
   async getAllTasks(): Promise<OnboardingDocument[]> {
 
-    return this.onboardingModel.find().populate('employeeId').exec();
+    return this.onboardingModel.find()/*.populate('employeeId')*/.exec();
   }
 
   async getTaskById(taskId: string): Promise<OnboardingDocument> {
-    const onboarding = await this.onboardingModel.findById(taskId).populate('employeeId').exec();
+    const onboarding = await this.onboardingModel.findById(taskId)/*.populate('employeeId')*/.exec();
 
     if (!onboarding) {
       throw new NotFoundException(`Onboarding record with ID ${taskId} not found`);
