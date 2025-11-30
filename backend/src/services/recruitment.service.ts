@@ -22,7 +22,7 @@ import { CreateJobRequisitionDto } from 'src/dto/create-job-requisition.dto';
 import { Onboarding, OnboardingDocument } from 'src/models/onboarding.schema';
 import { ApplicationStatus } from 'src/enums/application-status.enum';
 import { Contract, ContractDocument } from 'src/models/contract.schema';
-import { NotificationLogService } from './notification-log.service';
+import { NotificationLogService } from 'src/external-controller-services/services/notification-log.service'; 
 import { ApplicationStage } from 'src/enums/application-stage.enum';
 import { ApplicationStatusHistory, ApplicationStatusHistoryDocument } from 'src/models/application-history.schema';
 import { OnboardingService } from './onboarding.service';
@@ -102,57 +102,57 @@ async getOffer(id: string): Promise<OfferDocument> {
   return offer;
 }
 
-  async updateOffer(id: string, jobOfferData: UpdateJobOfferDto): Promise<OfferDocument> {
-    const currentOffer = await this.offerModel.findById(id);
-    if (!currentOffer) throw new NotFoundException('offer not found');
+ async updateOffer(id: string, jobOfferData: UpdateJobOfferDto): Promise<OfferDocument> {
+  const currentOffer = await this.offerModel.findById(id);
+  if (!currentOffer) throw new NotFoundException('offer not found');
 
-    const updatedOffer = await this.offerModel.findByIdAndUpdate(id, jobOfferData, { new: true });
-    if (!updatedOffer) throw new NotFoundException('offer not found');
+  const updatedOffer = await this.offerModel.findByIdAndUpdate(id, jobOfferData, { new: true });
+  if (!updatedOffer) throw new NotFoundException('offer not found');
 
-    // Trigger pre-boarding when offer is accepted
-    if (
-      currentOffer.applicantResponse !== OfferResponseStatus.ACCEPTED && 
-      updatedOffer.applicantResponse === OfferResponseStatus.ACCEPTED
-    ) {
-      const startDate = updatedOffer.deadline || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-      
-      // Create onboarding record for contract signing
-      await this.onboardingService.createOnboardingTask({
-        employeeId: updatedOffer.candidateId.toString(),
-        name: 'Contract Signing',
-        status: OnboardingTaskStatus.PENDING,
-        deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
-        notes: 'Review and sign employment contract before start date',
-      });
+  // Trigger pre-boarding when offer is accepted
+  if (
+    currentOffer.applicantResponse !== OfferResponseStatus.ACCEPTED &&  updatedOffer.applicantResponse === OfferResponseStatus.ACCEPTED) {
+    const startDate = updatedOffer.deadline || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    
+    // Create onboarding record with all pre-boarding tasks
+    await this.onboardingService.createOnboardingTask({
+      employeeId: updatedOffer.candidateId.toString(),
+      tasks: [
+        {
+          name: 'Contract Signing',
+          department: 'HR',
+          status: OnboardingTaskStatus.PENDING,
+          deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
+          notes: 'Review and sign employment contract before start date',
+        },
+        {
+          name: 'Complete Personal Forms',
+          department: 'HR',
+          status: OnboardingTaskStatus.PENDING,
+          deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
+          notes: 'Fill out tax forms, emergency contact, and bank details',
+        },
+        {
+          name: 'Submit Required Documents',
+          department: 'HR',
+          status: OnboardingTaskStatus.PENDING,
+          deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
+          notes: 'Upload ID, certificates, and other required documents',
+        },
+      ],
+      completed: false,
+    });
 
-      // Create onboarding record for forms
-      await this.onboardingService.createOnboardingTask({
-        employeeId: updatedOffer.candidateId.toString(),
-        name: 'Complete Personal Forms',
-        status: OnboardingTaskStatus.PENDING,
-        deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
-        notes: 'Fill out tax forms, emergency contact, and bank details',
-      });
-
-      // Create onboarding record for documents
-      await this.onboardingService.createOnboardingTask({
-        employeeId: updatedOffer.candidateId.toString(),
-        name: 'Submit Required Documents',
-        status: OnboardingTaskStatus.PENDING,
-        deadline: new Date(startDate.getTime() - 7 * 24 * 60 * 60 * 1000),
-        notes: 'Upload ID, certificates, and other required documents',
-      });
-
-      // Send notification
-      await this.notificationLogService.sendNotification({
-        to: updatedOffer.candidateId,
-        type: 'Pre-Boarding Tasks',
-        message: 'Welcome! Please complete your pre-boarding tasks before your start date: contract signing, personal forms, and document submission.',
-      });
-    }
-
-    return updatedOffer;
+    // Send notification
+    await this.notificationLogService.sendNotification({
+      to: updatedOffer.candidateId,
+      type: 'Pre-Boarding Tasks',
+      message: 'Welcome! Please complete your pre-boarding tasks before your start date: contract signing, personal forms, and document submission.',
+    });
   }
+
+  return updatedOffer;
+}
 
   //referral services
 
