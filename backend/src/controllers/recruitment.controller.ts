@@ -13,7 +13,7 @@ import { UpdateJobTemplateDto } from '../dto/update-job-template.dtos';
 import { CreateJobRequisitionDto } from '../dto/create-job-requisition.dto';
 import { UpdateJobRequisitionDto } from '../dto/update-job-requisition.dto';
 import { UpdateApplicationDto } from '../dto/update-application.dto';
-import { NotificationLog, NotificationLogDocument } from '../models/notification-log.schema';
+import { NotificationLog, NotificationLogDocument } from '../external-controller-services/models/notification-log.schema';
 
 @Controller('recruitment')
 export class RecruitmentController {

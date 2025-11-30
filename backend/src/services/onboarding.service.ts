@@ -6,7 +6,7 @@ import { Contract, ContractDocument } from '../models/contract.schema';
 import { CreateOnboardingTaskDto } from '../dto/create-onboarding-task.dto';
 import { UpdateOnboardingTaskDto } from '../dto/update-onboarding-task.dto';
 import { OnboardingTaskStatus } from 'src/enums/onboarding-task-status.enum';
-import { NotificationLogService } from './notification-log.service'; 
+import { NotificationLogService } from 'src/external-controller-services/services/notification-log.service'; 
 import { Offer , OfferDocument } from '../models/offer.schema';
 import { CreateContractDto } from 'src/dto/create-onboarding-contract.dto';
 import { UpdateContractDto } from 'src/dto/update-onboarding-contract.dto';
@@ -16,6 +16,9 @@ import { DocumentDocument } from 'src/models/document.schema';
 import { Application , ApplicationDocument} from 'src/models/application.schema';
 import { ApplicationStatus } from 'src/enums/application-status.enum';
 import { Document } from '../models/document.schema';
+import { EmployeeCrudService } from 'src/external-controller-services/services/employee-crud.service';
+import { EmployeeStatus, SystemRole } from 'src/external-controller-services/enums/employee-profile.enums';
+//import { PayrollExecutionService } from 'src/external-controller-services/services/payroll-execution-service.service';
 
 @Injectable()
 export class OnboardingService {
@@ -36,6 +39,10 @@ export class OnboardingService {
     private readonly applicationModel: Model<ApplicationDocument>,
     
     private readonly notificationLogService: NotificationLogService,
+
+    private readonly employeeCrudService: EmployeeCrudService ,
+
+    //private readonly payrollConfigService: 
 
 
   ) {}
@@ -102,9 +109,7 @@ export class OnboardingService {
     }
 
     // Trigger: Both signatures complete - update to HIRED and trigger all systems
-    if (
-      updatedContract.employeeSignedAt &&
-      updatedContract.employerSignedAt &&
+    if (updatedContract.employeeSignedAt && updatedContract.employerSignedAt &&
       (!currentContract.employeeSignedAt || !currentContract.employerSignedAt)
     ) {
       const application = await this.applicationModel.findById(offer.applicationId);
@@ -114,6 +119,33 @@ export class OnboardingService {
           { status: ApplicationStatus.HIRED },
           { new: true }
         );
+
+      // Create employee profile from candidate data once both sign 
+
+      // const candidate = await this.employeeCrudService.findById(candidateID.toString)
+      
+      // if(!candidate) {
+      //   await this.employeeCrudService.create({
+      //     firstName: candidate.firstName,
+      //     lastName: candidate.lastName,
+      //     //email: candidate.email,
+      //     //phone: candidate.phone,
+      //     dateOfBirth: candidate.dateOfBirth,
+      //     address: candidate.address,
+      //     // Add other required fields from CreateEmployeeDto
+      //     roles: [SystemRole.DEPARTMENT_EMPLOYEE], // Default role
+      //     permissions: [],
+      //     hireDate: new Date(),
+      //     status: EmployeeStatus.ACTIVE,
+      //   });
+      // }
+
+      //handle payroll signing bonus - need payroll config
+        // const bonus = updatedContract.signingBonus ;
+
+        // await PayrollExecutionService.approveSigningBonus(id ?)
+
+    
 
         // Notify IT/Facilities to prepare equipment
         await this.notificationLogService.sendNotification({
@@ -175,6 +207,10 @@ export class OnboardingService {
   async getDocumentsByCandidate(candidateId: string): Promise<DocumentDocument[]> {
     return this.documentModel.find({ candidateId }).exec();
   }
+
+  async getDocumentsByEmployee(employeeId: string): Promise<DocumentDocument[]> {
+  return this.documentModel.find({ employeeId }).exec();
+}
 
   async updateOnboardingDocument(id: string,documentData: UpdateOnboardingDocumentDto): Promise<DocumentDocument> {
     const updatedDocument = await this.documentModel.findByIdAndUpdate(id,documentData,{ new: true, runValidators: true });
