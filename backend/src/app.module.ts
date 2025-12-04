@@ -6,7 +6,7 @@ import { RecruitmentModule } from './recruitment.module';
 
 @Module({
   imports: [
-    MongooseModule.forRoot('mongodb+srv://CDBUser:CDBPass@swp1-clouddb.jxujaha.mongodb.net/SWP1DB?retryWrites=true&w=majority'),
+    MongooseModule.forRoot('mongodb+srv://CDBUser:CDBPass@swp1-clouddb.jxujaha.mongodb.net/'),
     RecruitmentModule,
   ],
   controllers: [AppController],

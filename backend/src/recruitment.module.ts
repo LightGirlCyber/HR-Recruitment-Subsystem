@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { JwtModule } from '@nestjs/jwt';
 import { JobTemplate, JobTemplateSchema } from './models/job-template.schema';
 import { JobRequisition,JobRequisitionSchema } from './models/job-requisition.schema';
 import { Application,ApplicationSchema } from './models/application.schema';
@@ -18,7 +19,6 @@ import { Onboarding, OnboardingSchema } from './models/onboarding.schema';
 //import { EmployeeProfileModule } from '../employee-profile/employee-profile.module';
 // import time managemnt module and remove time management schema
 
-
 import { RecruitmentController } from 'src/controllers/recruitment.controller';
 import { OnboardingController } from 'src/controllers/onboarding.controller';
 import { OffboardingController } from 'src/controllers/offboarding.controller';
@@ -27,11 +27,15 @@ import { RecruitmentService } from 'src/services/recruitment.service';
 import { OnboardingService } from 'src/services/onboarding.service';
 import { OffboardingService } from 'src/services/offboarding.service';
 
+// Guards
+import { AuthGuard } from 'src/guards/auth.guard';
+import { AuthorizationGuard } from 'src/guards/authorization.guard';
+
 //TO REMOVE
 import { NotificationLogService } from 'src/external-controller-services/services/notification-log.service'; 
 import { EmployeeCrudService } from 'src/external-controller-services/services/employee-crud.service';
 import { EmployeeRoleService } from 'src/external-controller-services/services/employee-role.service';
-import { HrAdminService } from 'src/external-controller-services/services/hr-admin.service';; 
+import { HrAdminService } from 'src/external-controller-services/services/hr-admin.service';
 
 import { NotificationLog, NotificationLogSchema } from 'src/external-controller-services/models/notification-log.schema';
 import { Candidate,CandidateSchema } from './external-controller-services/models/candidate.schema';
@@ -39,10 +43,12 @@ import { Department,DepartmentSchema } from './external-controller-services/mode
 import { EmployeeProfile , EmployeeProfileSchema } from './external-controller-services/models/employee-profile.schema';
 import { EmployeeSystemRole, EmployeeSystemRoleSchema } from './external-controller-services/models/employee-system-role.schema';
 import { EmployeeProfileChangeRequest,EmployeeProfileChangeRequestSchema } from './external-controller-services/models/ep-change-request.schema';
+import { AuthModule } from './external-controller-services/auth/auth.module';
 //import { TimeManagementController } from './controllers/time-management.controller';
 
 @Module({
-  imports:[MongooseModule.forFeature([
+  imports:[
+    MongooseModule.forFeature([
       { name: Onboarding.name, schema: OnboardingSchema },
       { name: JobTemplate.name, schema: JobTemplateSchema },
       { name: JobRequisition.name, schema: JobRequisitionSchema },
@@ -63,28 +69,33 @@ import { EmployeeProfileChangeRequest,EmployeeProfileChangeRequestSchema } from 
       { name: EmployeeProfile.name, schema: EmployeeProfileSchema },
       { name: EmployeeSystemRole.name, schema: EmployeeSystemRoleSchema },
       { name: EmployeeProfileChangeRequest.name, schema: EmployeeProfileChangeRequestSchema },
-    ]), //EmployeeProfileModule
+    ]), AuthModule , // EmployeeProfileModule  , TimeManagementModule
+    // Import JwtModule for AuthGuard to work
+    JwtModule.register({
+      secret: process.env.JWT_SECRET || 'your-secret-key',
+      signOptions: { expiresIn: '24h' },
+    }),
   ],
 
   controllers: [
-  //TimeManagementController,
     RecruitmentController,
     OnboardingController,
     OffboardingController,
   ],
 
   providers: [
+    // Services
     NotificationLogService,
     RecruitmentService,
     OnboardingService,
     OffboardingService,
     EmployeeCrudService,
-    //TO REMOVE
-    EmployeeRoleService,  // Add here
-    HrAdminService,       // Add here
-    EmployeeCrudService,
-    NotificationLogService,
- 
+    EmployeeRoleService,
+    HrAdminService,
+    
+    // Guards 
+    AuthGuard,
+    AuthorizationGuard,
   ],
 
   exports: [
@@ -93,8 +104,8 @@ import { EmployeeProfileChangeRequest,EmployeeProfileChangeRequestSchema } from 
     OnboardingService,
     OffboardingService,
     EmployeeRoleService,
-    HrAdminService
+    HrAdminService,
+    // No need to export guards unless other modules need them
   ]
-
 })
 export class RecruitmentModule {}
