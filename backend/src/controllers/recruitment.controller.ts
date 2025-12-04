@@ -124,7 +124,6 @@ createInterview(@Body() createInterviewDto: CreateInterviewDto) {
     return this.recruitmentService.getInterviewsByPanelMember(userId);
   }
 
-
   @Get('interviews/:id')
   getInterview(@Param('id') id: string) {
     return this.recruitmentService.getInterview(id);
