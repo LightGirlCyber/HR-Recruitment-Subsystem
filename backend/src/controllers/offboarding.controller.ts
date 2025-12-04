@@ -1,11 +1,16 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus, Patch, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, HttpCode, HttpStatus, Patch, Query, UseGuards } from '@nestjs/common';
 import { OffboardingService } from '../services/offboarding.service';
 import { CreateTerminationRequestDto } from '../dto/create-termination-request.dto';
 import { UpdateTerminationRequestDto } from '../dto/update-termination-request.dto';
 import { CreateClearanceChecklistDto } from '../dto/create-clearance-checklist.dto';
 import { UpdateClearanceChecklistDto } from '../dto/update-clearance-checklist.dto';
+import { AuthGuard } from '../guards/auth.guard';
+import { AuthorizationGuard } from '../guards/authorization.guard';
+import { Roles } from '../decorators/roles.decorator';
+import { SystemRole } from '../external-controller-services/enums/employee-profile.enums';
 
 @Controller('offboarding')
+@UseGuards(AuthGuard, AuthorizationGuard)
 export class OffboardingController {
   constructor(private readonly offboardingService: OffboardingService) {}
 
@@ -13,21 +18,25 @@ export class OffboardingController {
 
   @Post('requests')
   @HttpCode(HttpStatus.CREATED)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.DEPARTMENT_EMPLOYEE, SystemRole.DEPARTMENT_HEAD, SystemRole.DEPARTMENT_MANAGER)
   async createTerminationRequest(@Body() createDto: CreateTerminationRequestDto) {
     return this.offboardingService.createTerminationRequest(createDto);
   }
 
   @Get('requests')
-async getAllTerminationRequests(@Query('employeeId') employeeId?: string) {
-  return this.offboardingService.getAllTerminationRequests(employeeId);
-}
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE, SystemRole.DEPARTMENT_HEAD, SystemRole.DEPARTMENT_MANAGER)
+  async getAllTerminationRequests(@Query('employeeId') employeeId?: string) {
+    return this.offboardingService.getAllTerminationRequests(employeeId);
+  }
 
   @Get('requests/:id')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE, SystemRole.DEPARTMENT_HEAD, SystemRole.DEPARTMENT_MANAGER)
   async getTerminationRequest(@Param('id') id: string) {
     return this.offboardingService.getTerminationRequest(id);
   }
 
   @Patch('requests/:id')
+  @Roles(SystemRole.HR_MANAGER)
   async updateTerminationRequest(
     @Param('id') id: string,
     @Body() updateDto: UpdateTerminationRequestDto,
@@ -39,21 +48,25 @@ async getAllTerminationRequests(@Query('employeeId') employeeId?: string) {
 
   @Post('checklists')
   @HttpCode(HttpStatus.CREATED)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
   async createClearanceChecklist(@Body() createDto: CreateClearanceChecklistDto) {
     return this.offboardingService.createClearanceChecklist(createDto);
   }
 
   @Get('checklists')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.SYSTEM_ADMIN, SystemRole.FINANCE_STAFF, SystemRole.DEPARTMENT_MANAGER, SystemRole.DEPARTMENT_HEAD)
   async getAllClearanceChecklists(@Query('terminationId') terminationId?: string) {
     return this.offboardingService.getAllClearanceChecklists(terminationId);
   }
 
   @Get('checklists/:id')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.SYSTEM_ADMIN, SystemRole.FINANCE_STAFF, SystemRole.DEPARTMENT_MANAGER, SystemRole.DEPARTMENT_HEAD, SystemRole.DEPARTMENT_EMPLOYEE)
   async getClearanceChecklist(@Param('id') id: string) {
     return this.offboardingService.getClearanceChecklist(id);
   }
 
   @Patch('checklists/:id')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.SYSTEM_ADMIN, SystemRole.FINANCE_STAFF, SystemRole.DEPARTMENT_MANAGER, SystemRole.DEPARTMENT_HEAD)
   async updateClearanceChecklist(
     @Param('id') id: string,
     @Body() updateDto: UpdateClearanceChecklistDto,
@@ -63,6 +76,7 @@ async getAllTerminationRequests(@Query('employeeId') employeeId?: string) {
 
   @Delete('checklists/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles(SystemRole.HR_MANAGER)
   async deleteClearanceChecklist(@Param('id') id: string) {
     return this.offboardingService.deleteClearanceChecklist(id);
   }
