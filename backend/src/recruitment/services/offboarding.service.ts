@@ -1,20 +1,33 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { TerminationRequest, TerminationRequestDocument } from '../models/termination-request.schema';
 import { CreateTerminationRequestDto } from '../dto/create-termination-request.dto';
-import { UpdateTerminationRequestDto } from 'src/dto/update-termination-request.dto';
-import { ClearanceChecklist, ClearanceChecklistDocument } from 'src/models/clearance-checklist.schema';
-import { CreateClearanceChecklistDto } from 'src/dto/create-clearance-checklist.dto';
-import { UpdateClearanceChecklistDto } from 'src/dto/update-clearance-checklist.dto';
-import { TerminationStatus } from 'src/enums/termination-status.enum';
-import { TerminationInitiation } from 'src/enums/termination-initiation.enum';
-import { EmployeeStatus, SystemRole } from 'src/external-controller-services/enums/employee-profile.enums';
-import { NotificationLogService } from 'src/external-controller-services/services/notification-log.service'; 
-import { EmployeeCrudService } from 'src/external-controller-services/services/employee-crud.service';
-import { EmployeeRoleService } from 'src/external-controller-services/services/employee-role.service';
-import { HrAdminService } from 'src/external-controller-services/services/hr-admin.service';
-import { ApprovalStatus } from 'src/enums/approval-status.enum';
+import { UpdateTerminationRequestDto } from 'src/recruitment/dto/update-termination-request.dto';
+import { ClearanceChecklist, ClearanceChecklistDocument } from 'src/recruitment/models/clearance-checklist.schema';
+import { CreateClearanceChecklistDto } from 'src/recruitment/dto/create-clearance-checklist.dto';
+import { UpdateClearanceChecklistDto } from 'src/recruitment/dto/update-clearance-checklist.dto';
+import { TerminationStatus } from 'src/recruitment/enums/termination-status.enum';
+import { TerminationInitiation } from 'src/recruitment/enums/termination-initiation.enum';
+import { ApprovalStatus } from 'src/recruitment/enums/approval-status.enum';
+
+//Employee services
+import { EmployeeStatus, SystemRole } from 'src/employee-profile/enums/employee-profile.enums';
+import { EmployeeCrudService } from 'src/employee-profile/services/employee-crud.service';
+import { EmployeeRoleService } from 'src/employee-profile/services/employee-role.service';
+import { HrAdminService } from 'src/employee-profile/services/hr-admin.service';
+import { PerformanceService } from 'src/performance/performance.service';
+
+//notification service
+import { NotificationLogService } from 'src/time-management/services/notification-log.service';
+
+//payroll services and models and enums
+import { EmployeeTerminationResignation , EmployeeTerminationResignationDocument } from 'src/payroll-execution/models/EmployeeTerminationResignation.schema';
+import { PayrollConfigurationService } from 'src/payroll-configuration/payroll-configuration.service';
+import { terminationAndResignationBenefits , terminationAndResignationBenefitsDocument} from 'src/payroll-configuration/models/terminationAndResignationBenefits';
+import { PayrollExecutionService } from 'src/payroll-execution/payroll-execution.service';
+import { ConfigStatus } from 'src/payroll-configuration/enums/payroll-configuration-enums';
+import { BenefitStatus } from 'src/payroll-execution/enums/payroll-execution-enum';
 
 
 @Injectable()
@@ -27,81 +40,149 @@ export class OffboardingService {
     @InjectModel(ClearanceChecklist.name)
     private clearanceChecklistModel: Model<ClearanceChecklistDocument>,
 
+    //payroll models injection
+    @InjectModel(EmployeeTerminationResignation.name)
+    private exitBenefitsModel: Model<EmployeeTerminationResignationDocument>,
+  
+    @InjectModel(terminationAndResignationBenefits.name) 
+    private exitBenefitsConfigModel: Model<terminationAndResignationBenefitsDocument>,
+
     //Time-Management services
     private readonly notificationLogService: NotificationLogService,
-    
-    // TODO: Inject EmployeeWarningService to fetch warning history- need performance services
 
     //Employee services
     private readonly hrAdminService: HrAdminService,
-    private readonly employeeCrudService : EmployeeCrudService ,
-    private readonly employeeRoleService : EmployeeRoleService 
-    
-    //TODO : inject payroll services
+    //private readonly employeeCrudService : EmployeeCrudService ,
+    private readonly employeeRoleService : EmployeeRoleService ,
+
+    //  performance services
+    private readonly performanceService : PerformanceService ,
+
+    //  payroll services
+    private readonly payrollExecutionService : PayrollExecutionService,
+    private readonly payrollConfigService : PayrollConfigurationService,
 
     //TODO , INJECT LEAVES SERVICES
+
   ) {}
 
-  // TERMINATION REQUEST SERVICES
-
   async createTerminationRequest(terminationRequestData: CreateTerminationRequestDto): Promise<TerminationRequestDocument> {
-    const newTerminationRequest = new this.terminationRequestModel(terminationRequestData);
-    const savedRequest = await newTerminationRequest.save();
+    let shouldCreateRequest = false;
+    let performanceIssueDetected = false;
 
-    // TODO: USER STORY - HR Manager initiates termination based on warnings/performance -NEED PERFORMANCE
-    // When HR creates termination request, attach warning history and performance data
-    // if (savedRequest.initiator === TerminationInitiation.HR || 
-    //     savedRequest.initiator === TerminationInitiation.MANAGER) {
-    //   const warnings = await this.employeeWarningService.getWarningsByEmployeeId(savedRequest.employeeId);
-    //   const performanceReviews = await this.performanceReviewService.getReviewsByEmployeeId(savedRequest.employeeId);
-    //   // Attach to termination request for justification
-    // }
+    // USER STORY: HR Manager initiates termination based on performance data
+    if (terminationRequestData.initiator === TerminationInitiation.HR || 
+        terminationRequestData.initiator === TerminationInitiation.MANAGER) {
+      
+      try {
+        // Get employee's latest appraisal
+        const employeeAppraisals = await this.performanceService.getEmployeeAppraisals(
+          terminationRequestData.employeeId.toString()
+        );
 
-    // Notification: Employee submits resignation request - keep employee updated
-    if (savedRequest.initiator === TerminationInitiation.EMPLOYEE) {
+        if (employeeAppraisals && employeeAppraisals.length > 0) {
+          const latestAppraisal = employeeAppraisals[0]; // Most recent
+
+          if (latestAppraisal.templateId && latestAppraisal.latestAppraisalId) {
+            // Get the template
+            const template = await this.performanceService.getAppraisalTemplateById(
+              latestAppraisal.templateId.toString()
+            );
+
+            // Get the appraisal record
+            const appraisalRecord = await this.performanceService.getAppraisalRecordById(
+              latestAppraisal.latestAppraisalId.toString()/*latestAppraisalId.toString()*/
+            );
+
+            // Check if record exists and has valid data
+            if (appraisalRecord && 
+                appraisalRecord.totalScore !== undefined && 
+                template && 
+                template.ratingScale) {
+              
+              // Compare score with template minimum
+              if (appraisalRecord.totalScore < template.ratingScale.min) {
+                // Performance below minimum - allow termination request creation
+                performanceIssueDetected = true;
+                shouldCreateRequest = true;
+
+                // Create the termination request
+                const newTerminationRequest = new this.terminationRequestModel(terminationRequestData);
+                const savedRequest = await newTerminationRequest.save();
+
+                // Send performance-related notifications
+                await this.notificationLogService.sendNotification({
+                  to: newTerminationRequest.employeeId,
+                  type: 'Termination Notice - Poor Performance',
+                  message: `A termination request has been initiated due to performance below minimum acceptable standards. Your latest appraisal score: ${appraisalRecord.totalScore}/${template.ratingScale.max} (Minimum required: ${template.ratingScale.min}). Reason: ${savedRequest.reason}. Please contact HR immediately.`,
+                });
+
+                // Notify HR
+                const hrManagers = await this.employeeRoleService.getEmployeesByRole(SystemRole.HR_MANAGER);
+
+                if (hrManagers && hrManagers.length > 0) {
+                  await this.notificationLogService.sendNotification({
+                    to: hrManagers[0].id,
+                    type: 'Termination Request - Below Minimum Performance',
+                    message: `Termination request created for employee ${savedRequest.employeeId}. Latest appraisal score ${appraisalRecord.totalScore}/${template.ratingScale.max} is below minimum of ${template.ratingScale.min}. Immediate action required.`,
+                  });
+                }
+
+                return savedRequest;
+              } else {
+                // Performance is acceptable - do not create termination request
+                throw new BadRequestException(
+                  `Cannot create termination request for performance reasons. Employee's latest appraisal score (${appraisalRecord.totalScore}/${template.ratingScale.max}) meets or exceeds minimum requirements (${template.ratingScale.min}).`
+                );
+              }
+            }
+          }
+        }
+
+        // No appraisal data found - cannot create HR/Manager initiated termination
+        if (!shouldCreateRequest) {
+          throw new BadRequestException(
+            'Cannot create termination request. No performance appraisal data found to justify termination.'
+          );
+        }
+
+      } catch (error) {
+        // If it's already a BadRequestException, re-throw it
+        if (error instanceof BadRequestException) {
+          throw error;
+        }
+        
+        console.error('Error checking performance for termination:', error);
+        throw new BadRequestException(
+          'Unable to verify performance data. Cannot create termination request.'
+        );
+      }
+    }
+
+    // Employee resignation - always allowed
+    if (terminationRequestData.initiator === TerminationInitiation.EMPLOYEE) {
+      const newTerminationRequest = new this.terminationRequestModel(terminationRequestData);
+      const savedRequest = await newTerminationRequest.save();
+
       await this.notificationLogService.sendNotification({
         to: savedRequest.employeeId,
         type: 'Resignation Request Submitted',
         message: 'Your resignation request has been submitted successfully and is pending HR review.',
       });
 
-      // TODO: Get HR Manager ID from system settings or department -WE CAN BYPASS BY CREATING A REQUEST DASHBOARD FOR HR SHOWING ANY EMPLOYEE TERMINATION REQUEST
-
       const hrManagers = await this.employeeRoleService.getEmployeesByRole(SystemRole.HR_MANAGER);
       if (hrManagers && hrManagers.length > 0) {
         await this.notificationLogService.sendNotification({
-          to: hrManagers[0].id, // Take first HR Manager
+          to: hrManagers[0].id,
           type: 'New Resignation Request',
           message: `Employee ${savedRequest.employeeId} has submitted a resignation request. Reason: ${savedRequest.reason}`,
         });
       }
-  
+
+      return savedRequest;
     }
 
-    // Notification: HR or Manager initiates termination
-    if (savedRequest.initiator === TerminationInitiation.HR || savedRequest.initiator === TerminationInitiation.MANAGER) {
-      // Notify employee about termination initiation
-      await this.notificationLogService.sendNotification({
-        to: savedRequest.employeeId,
-        type: 'Termination Notice',
-        message: `A termination request has been initiated. Reason: ${savedRequest.reason}. Please contact HR for details.`,
-      });
-    }
-
-    return savedRequest;
-  }
-
-  async getAllTerminationRequests(employeeId?: string): Promise<TerminationRequestDocument[]> {
-    const filter = employeeId ? { employeeId } : {};
-    return this.terminationRequestModel.find(filter).exec();
-  }
-
-  async getTerminationRequest(id: string): Promise<TerminationRequestDocument> {
-    const terminationRequest = await this.terminationRequestModel.findById(id).exec();
-    if (!terminationRequest) {
-      throw new NotFoundException('Termination request not found');
-    }
-    return terminationRequest;
+    throw new BadRequestException('Invalid termination request');
   }
 
 
@@ -144,16 +225,6 @@ export class OffboardingService {
       message: `Your resignation request has been approved. Your last working day will be ${terminationDateStr}. Please complete your clearance checklist before departure.`,
     });
 
-    // Notify Payroll Manager for final pay calculation 
-    const payrollManagers = await this.employeeRoleService.getEmployeesByRole(SystemRole.PAYROLL_MANAGER);
-    if (payrollManagers && payrollManagers.length > 0) {
-      await this.notificationLogService.sendNotification({
-        to: payrollManagers[0].id,
-        type: 'Final Pay Calculation Required',
-        message: `Employee ${updatedTerminationRequest.employeeId} termination approved. Last working day: ${terminationDateStr}. Please calculate: unused leave days, final salary, deductions, and prepare settlement. Termination ID: ${id}`,
-      });
-    }
-
     // Notify HR Manager for benefits termination
     const hrManagers = await this.employeeRoleService.getEmployeesByRole(SystemRole.HR_MANAGER);
     if (hrManagers && hrManagers.length > 0) {
@@ -183,30 +254,57 @@ export class OffboardingService {
       });
     }
 
-    //Deactivate employee/revoke system access profile using HrAdminService if hr initiated it and if employee is on leave
-     //if (updatedTerminationRequest.initiator === TerminationInitiation.HR){
-    const systemAdminUserId = systemAdmins && systemAdmins.length > 0 ? systemAdmins[0].employeeProfileId.toString() : 'SYSTEM';
+    //As a System Admin, I want to revoke system and account access upon termination, so security is maintained. Deactivate employee/revoke system access profile using HrAdminService if hr initiated it and if employee is on leave
+     if (updatedTerminationRequest.initiator === TerminationInitiation.HR){
+
+     // const systemAdminUserId = systemAdmins && systemAdmins.length > 0 ? systemAdmins[0].employeeProfileId.toString() : 'SYSTEM';
     
     await this.hrAdminService.deactivateEmployee(
       updatedTerminationRequest.employeeId.toString(),
-      systemAdminUserId,
+      systemAdmins[0].id,
       SystemRole.SYSTEM_ADMIN,
       EmployeeStatus.TERMINATED,
       updatedTerminationRequest.terminationDate || new Date(),
     );
-  //}
+    }
 
     // Delete employee profile using EmployeeCrudService if hr initiated it 
     // if (updatedTerminationRequest.initiator === TerminationInitiation.HR)
   //   await this.employeeCrudService.delete(updatedTerminationRequest.employeeId.toString());
+
+
+    //As HR Manager, I want to send offboarding notification to trigger benefits termination and final pay calc (unused leave, deductions), so settlements are accurate. which means you need to trigger service that fills collection that relates user to benefit which is in payroll execution module
+
+    
+    // Find the approved exit benefits template from payroll configuration
+    const approvedExitBenefitTemplate = await this.exitBenefitsConfigModel.findOne({ status: ConfigStatus.APPROVED }).exec();
+
+    if (!approvedExitBenefitTemplate) throw new NotFoundException('cannot find benefit template') ;
+        
+      // Create the employee-specific exit benefits record in payroll execution
+      const exitBenefitsRecord = new this.exitBenefitsModel({
+        employeeId: updatedTerminationRequest.employeeId,
+        benefitId: approvedExitBenefitTemplate._id, 
+        terminationId: updatedTerminationRequest._id,
+        status: BenefitStatus.PENDING,
+      });
+
+      await exitBenefitsRecord.save();
+      
+      const payrollManagers = await this.employeeRoleService.getEmployeesByRole(SystemRole.PAYROLL_MANAGER);
+      // Notify Payroll Manager about new exit benefit requiring Phase 0 approval
+      if (payrollManagers && payrollManagers.length > 0) {
+        await this.notificationLogService.sendNotification({
+          to: payrollManagers[0].id,
+          type: 'Exit Benefits Approval Required',
+          message: ` Exit benefits record auto-created for employee ${updatedTerminationRequest.employeeId}.(Base Amount: ${approvedExitBenefitTemplate.amount} . Require signing`,
+        }); }
+      
   }
 
-
   // NOTIFICATION: Status changed to REJECTED - employee tracks termination status
-  if (
-    currentTerminationRequest.status !== TerminationStatus.REJECTED && 
-    updatedTerminationRequest.status === TerminationStatus.REJECTED
-  ) {
+  if (currentTerminationRequest.status !== TerminationStatus.REJECTED && updatedTerminationRequest.status === TerminationStatus.REJECTED) {
+
     await this.notificationLogService.sendNotification({
       to: updatedTerminationRequest.employeeId,
       type: 'Resignation Request Rejected',
@@ -216,6 +314,19 @@ export class OffboardingService {
 
   return updatedTerminationRequest;
 }
+
+async getAllTerminationRequests(employeeId?: string): Promise<TerminationRequestDocument[]> {
+    const filter = employeeId ? { employeeId } : {};
+    return this.terminationRequestModel.find(filter).exec();
+  }
+
+  async getTerminationRequest(id: string): Promise<TerminationRequestDocument> {
+    const terminationRequest = await this.terminationRequestModel.findById(id).exec();
+    if (!terminationRequest) {
+      throw new NotFoundException('Termination request not found');
+    }
+    return terminationRequest;
+  }
 
   // CLEARANCE CHECKLIST SERVICES
 

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
 import { RecruitmentService } from '../services/recruitment.service';
 import { CreateJobOfferDto } from '../dto/create-job-offer.dto';
 import { UpdateJobOfferDto } from '../dto/update-job-offer.dto';
@@ -13,14 +13,14 @@ import { UpdateJobTemplateDto } from '../dto/update-job-template.dtos';
 import { CreateJobRequisitionDto } from '../dto/create-job-requisition.dto';
 import { UpdateJobRequisitionDto } from '../dto/update-job-requisition.dto';
 import { UpdateApplicationDto } from '../dto/update-application.dto';
-import { AuthGuard } from '../guards/auth.guard';
-import { AuthorizationGuard } from '../guards/authorization.guard';
-import { Roles } from '../decorators/roles.decorator';
-import { SystemRole } from '../external-controller-services/enums/employee-profile.enums';
-import { Public } from '../decorators/public.decorator';
+import { AuthGuard } from 'src/auth/guards/auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { SystemRole } from 'src/employee-profile/enums/employee-profile.enums';
+
 
 @Controller('recruitment')
-@UseGuards(AuthGuard, AuthorizationGuard)
+@UseGuards(AuthGuard, RolesGuard)
 export class RecruitmentController {
   constructor(private readonly recruitmentService: RecruitmentService) {}
 
@@ -33,13 +33,13 @@ export class RecruitmentController {
   }
 
   @Get('templates')
-  @Roles(SystemRole.HR_MANAGER)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
   getAllJobTemplates() {
     return this.recruitmentService.getAllJobTemplates();
   }
 
   @Get('templates/:id')
-  @Roles(SystemRole.HR_MANAGER)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
   getJobTemplate(@Param('id') id: string) {
     return this.recruitmentService.getJobTemplate(id);
   }
@@ -103,13 +103,13 @@ export class RecruitmentController {
   }
 
   @Get('offers/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getOffer(@Param('id') id: string) {
     return this.recruitmentService.getOffer(id);
   }
 
   @Patch('offers/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   updateOffer(@Param('id') id: string, @Body() updateJobOfferDto: UpdateJobOfferDto) {
     return this.recruitmentService.updateOffer(id, updateJobOfferDto);
   }
@@ -117,7 +117,7 @@ export class RecruitmentController {
   //referral
 
   @Post('referrals')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   createReferral(@Body() createReferralDto: CreateReferralDto) {
     return this.recruitmentService.createReferral(createReferralDto);
   }
@@ -137,19 +137,20 @@ export class RecruitmentController {
   }
 
   @Get('interviews')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getAllInterviews() {
     return this.recruitmentService.getAllInterviews();
   }
 
   @Get('interviews/panel-member/:userId')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_MANAGER, SystemRole.DEPARTMENT_HEAD)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getInterviewsByPanelMember(@Param('userId') userId: string) {
     return this.recruitmentService.getInterviewsByPanelMember(userId);
   }
 
+
   @Get('interviews/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_MANAGER, SystemRole.DEPARTMENT_HEAD)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getInterview(@Param('id') id: string) {
     return this.recruitmentService.getInterview(id);
   }
@@ -163,7 +164,7 @@ export class RecruitmentController {
   //feedback
 
   @Post('feedback')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_MANAGER, SystemRole.DEPARTMENT_HEAD)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   createFeedback(@Body() createFeedbackDto: CreateFeedbackDto) {
     return this.recruitmentService.createFeedback(createFeedbackDto);
   }
@@ -180,13 +181,13 @@ export class RecruitmentController {
   // }
 
   @Get('feedback/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getFeedback(@Param('id') id: string) {
     return this.recruitmentService.getFeedback(id);
   }
 
   @Patch('feedback/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_MANAGER, SystemRole.DEPARTMENT_HEAD)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   updateFeedback(@Param('id') id: string, @Body() updateFeedbackDto: UpdateFeedbackDto) {
     return this.recruitmentService.updateFeedback(id, updateFeedbackDto);
   }
@@ -194,7 +195,7 @@ export class RecruitmentController {
   // application history routes
 
   @Get('applications/:id/history')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getApplicationHistory(@Param('id') id: string) {
     return this.recruitmentService.getApplicationHistory(id);
   }
@@ -202,7 +203,7 @@ export class RecruitmentController {
   //application routes
 
   @Post('applications')
-  @Public()
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   createApplication(@Body() createApplicationDto: CreateApplicationDto) {
     return this.recruitmentService.createApplication(createApplicationDto);
   }
@@ -214,7 +215,7 @@ export class RecruitmentController {
   }
 
   @Get('applications/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getApplication(@Param('id') id: string) {
     return this.recruitmentService.getApplication(id);
   }

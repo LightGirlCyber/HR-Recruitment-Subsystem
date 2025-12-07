@@ -6,13 +6,14 @@ import { CreateContractDto } from '../dto/create-onboarding-contract.dto';
 import { UpdateContractDto } from '../dto/update-onboarding-contract.dto';
 import { CreateOnboardingDocumentDto } from '../dto/create-onboarding-document.dto';
 import { UpdateOnboardingDocumentDto } from '../dto/update-onboarding-document.dto';
-import { AuthGuard } from '../guards/auth.guard';
-import { AuthorizationGuard } from '../guards/authorization.guard';
-import { Roles } from '../decorators/roles.decorator';
-import { SystemRole } from '../external-controller-services/enums/employee-profile.enums';
+
+import { AuthGuard } from '../../auth/guards/auth.guard';
+import { RolesGuard } from '../../auth/guards/roles.guard';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { SystemRole } from 'src/employee-profile/enums/employee-profile.enums';
 
 @Controller('onboarding')
-@UseGuards(AuthGuard, AuthorizationGuard)
+@UseGuards(AuthGuard, RolesGuard)
 export class OnboardingController {
   constructor(private readonly onboardingService: OnboardingService) {}
 
@@ -25,7 +26,7 @@ export class OnboardingController {
   }
 
   @Get('contracts/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getContract(@Param('id') id: string) {
     return this.onboardingService.getContractById(id);
   }
@@ -37,7 +38,7 @@ export class OnboardingController {
   }
 
   @Patch('contracts/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async updateContract(@Param('id') id: string, @Body() dto: UpdateContractDto) {
     return this.onboardingService.updateContract(id, dto);
   }
@@ -45,37 +46,37 @@ export class OnboardingController {
   // Document related controller functions
 
   @Get('documents')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.SYSTEM_ADMIN)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
   async getAllDocuments() {
     return this.onboardingService.getAllOnboardingDocuments();
   }
 
   @Get('documents/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.SYSTEM_ADMIN, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getDocument(@Param('id') id: string) {
     return this.onboardingService.getOnboardingDocument(id);
   }
 
   @Get('documents/candidate/:candidateId')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.SYSTEM_ADMIN, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getDocumentsByCandidate(@Param('candidateId') candidateId: string) {
     return this.onboardingService.getDocumentsByCandidate(candidateId);
   }
 
   @Get('documents/employee/:employeeId')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.SYSTEM_ADMIN)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getDocumentsByEmployee(@Param('employeeId') employeeId: string) {
     return this.onboardingService.getDocumentsByEmployee(employeeId);
   }
 
   @Post('documents')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async createDocument(@Body() dto: CreateOnboardingDocumentDto) {
     return this.onboardingService.createOnboardingDocument(dto);
   }
 
   @Patch('documents/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async updateDocument(@Param('id') id: string, @Body() dto: UpdateOnboardingDocumentDto) {
     return this.onboardingService.updateOnboardingDocument(id, dto);
   }
@@ -89,13 +90,13 @@ export class OnboardingController {
   // Onboarding task related controller functions
 
   @Get('tasks')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getAllTasks() {
     return this.onboardingService.getAllTasks();
   }
 
   @Get('tasks/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getTask(@Param('id') id: string) {
     return this.onboardingService.getTaskById(id);
   }
@@ -107,7 +108,7 @@ export class OnboardingController {
   }
 
   @Patch('tasks/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE, SystemRole.SYSTEM_ADMIN)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async updateTask(@Param('id') id: string, @Body() dto: UpdateOnboardingTaskDto) {
     return this.onboardingService.updateOnboardingTask(id, dto);
   }
@@ -119,7 +120,7 @@ export class OnboardingController {
   }
 
   @Delete('tasks/:id')
-  @Roles(SystemRole.HR_MANAGER)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
   async deleteOnboardingRecord(@Param('id') id: string) {
     return this.onboardingService.deleteOnboardingRecord(id);
   }
