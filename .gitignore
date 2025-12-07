@@ -21,3 +21,5 @@ backend/src/payroll-tracking/
 backend/src/performance/
 backend/src/seeds/
 backend/src/time-management/
+
+frontend/app/about/
