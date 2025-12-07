@@ -4,13 +4,14 @@ import { CreateTerminationRequestDto } from '../dto/create-termination-request.d
 import { UpdateTerminationRequestDto } from '../dto/update-termination-request.dto';
 import { CreateClearanceChecklistDto } from '../dto/create-clearance-checklist.dto';
 import { UpdateClearanceChecklistDto } from '../dto/update-clearance-checklist.dto';
-import { AuthGuard } from '../guards/auth.guard';
-import { AuthorizationGuard } from '../guards/authorization.guard';
-import { Roles } from '../decorators/roles.decorator';
-import { SystemRole } from '../external-controller-services/enums/employee-profile.enums';
+
+import { AuthGuard } from '../../auth/guards/auth.guard';
+import { RolesGuard } from '../../auth/guards/roles.guard';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { SystemRole } from 'src/employee-profile/enums/employee-profile.enums';
 
 @Controller('offboarding')
-@UseGuards(AuthGuard, AuthorizationGuard)
+@UseGuards(AuthGuard, RolesGuard)
 export class OffboardingController {
   constructor(private readonly offboardingService: OffboardingService) {}
 
@@ -18,19 +19,19 @@ export class OffboardingController {
 
   @Post('requests')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(SystemRole.HR_MANAGER, SystemRole.DEPARTMENT_EMPLOYEE, SystemRole.DEPARTMENT_HEAD, SystemRole.DEPARTMENT_MANAGER)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.DEPARTMENT_EMPLOYEE)
   async createTerminationRequest(@Body() createDto: CreateTerminationRequestDto) {
     return this.offboardingService.createTerminationRequest(createDto);
   }
 
   @Get('requests')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE, SystemRole.DEPARTMENT_HEAD, SystemRole.DEPARTMENT_MANAGER)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getAllTerminationRequests(@Query('employeeId') employeeId?: string) {
     return this.offboardingService.getAllTerminationRequests(employeeId);
   }
 
   @Get('requests/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE, SystemRole.DEPARTMENT_HEAD, SystemRole.DEPARTMENT_MANAGER)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async getTerminationRequest(@Param('id') id: string) {
     return this.offboardingService.getTerminationRequest(id);
   }
