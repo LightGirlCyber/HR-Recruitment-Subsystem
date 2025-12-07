@@ -24,3 +24,4 @@ export async function fetchAPI(endpoint: string, options: RequestInit = {}) {
   
   return response.json();
 }
+//
