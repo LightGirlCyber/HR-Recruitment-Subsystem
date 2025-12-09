@@ -2,8 +2,7 @@
 
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 
-import { createTemplate } from "@/lib/api/recruitment";
-
+import axiosInstance from "@/app/utils/axiosInstance";
 export default function CreateTemplatePage() {
   
   const userFields: FieldConfig[] = [
@@ -43,9 +42,10 @@ export default function CreateTemplatePage() {
 
   const handleSubmit = async (data: Record<string, any>) => {
     try{
-      const result = await createTemplate(data);
+
+      const response = await axiosInstance.post('/recruitment/templates/' , data);
       alert('Template created successfully!');
-    console.log('Created:', result);
+    console.log('Created:', response);
   } catch (error: any) {
     alert('Error: ' + error.message);
   }

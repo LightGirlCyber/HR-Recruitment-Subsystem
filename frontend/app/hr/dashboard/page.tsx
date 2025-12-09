@@ -160,7 +160,7 @@ useEffect(() => {
         </div>
       )}
      
-      {/* ✅ ONLY SHOW REQUISITIONS if no search OR searching for requisitions */}
+      {/*  ONLY SHOW REQUISITIONS if no search OR searching for requisitions */}
       {(!searchResult || searchResult.type === 'requisition') && (
         <>
           <h1>Job Requisitions</h1>
@@ -192,7 +192,7 @@ useEffect(() => {
 
               <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
                 <Link
-                  href={`/requisitions/update/${req._id}`}
+                  href={`/hr/requisitions/${req._id}/update`}
                   className={styles.updateBtn}
                 >
                   Update
@@ -246,7 +246,7 @@ useEffect(() => {
 
               <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
                 <Link
-                  href={`/template/update/${template._id}`}
+                  href={`/hr/templates/${template._id}/update`}
                   className={styles.updateBtn}
                 >
                   Update
@@ -269,8 +269,8 @@ useEffect(() => {
       )}
 
       {/* Action links */}
-      <Link href="/page2" className={styles.sidebarItem}>create job requisition</Link>
-      <Link href="/page3">create job template</Link>
+      <Link href="/hr/requisitions/" className={styles.sidebarItem}>create job requisition</Link>
+      <Link href="/hr/templates/">create job template</Link>
       <Link href="/page9" style={{ gridColumn: 'span 2' }}>View Candidate Applications</Link>
 
       {/* Confirmation Dialog */}
