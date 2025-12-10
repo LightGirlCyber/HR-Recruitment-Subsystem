@@ -4,6 +4,14 @@ import { useState } from "react";
 import axiosInstance from "@/app/utils/axiosInstance";
 
 export default function CreateApplicationPage() {
+
+  //conset box
+
+  const [consents, setConsents] = useState({
+  dataProcessing: false,
+  backgroundCheck: false,
+  });
+
   // Form state
   const [candidateId, setCandidateId] = useState("");
   const [requisitionId, setRequisitionId] = useState("");
@@ -36,8 +44,13 @@ export default function CreateApplicationPage() {
 
     setLoading(true);
 
+     if (!consents.dataProcessing || !consents.backgroundCheck) {
+    alert('Please provide all required consents');
+    return;
+  }
+
     try {
-      // 1️⃣ Create the application first
+      //  Create the application first
       const applicationResponse = await axiosInstance.post("/recruitment/applications", {
         candidateId,
         requisitionId,
@@ -45,26 +58,25 @@ export default function CreateApplicationPage() {
       const applicationId = applicationResponse.data._id;
       console.log("Application created:", applicationResponse.data);
 
-      // 2️⃣ Upload documents
-      for (let i = 0; i < documents.length; i++) {
-        const { file, type } = documents[i];
+     const documentData = {
+      candidateId: candidateId,
+      applicationId: applicationResponse.data._id, // Get from application response
+      filePath: "/uploads/resume.pdf", // Path where file is stored
+      type: "cv", // Document 
+      uploadedAt: new Date(),
+    };
 
-        if (!documentTypes.includes(type)) {
-          throw new Error(`Invalid document type: ${type}`);
-        }
+    const applicationData = {
+    ...documentData,
+    consents: {
+      dataProcessing: consents.dataProcessing,
+      backgroundCheck: consents.backgroundCheck,
+      timestamp: new Date().toISOString(),
+    }
+  };
 
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("type", type); // matches backend enum
-        formData.append("ownerId", ownerId); // <-- use the new ownerId field
-        formData.append("uploadedAt", new Date().toISOString());
-
-        const docResponse = await axiosInstance.post("/onboarding/documents", formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
-
-        console.log("Document uploaded:", docResponse.data);
-      }
+    await axiosInstance.post('/onboarding/documents', applicationData);
+    
 
       alert("Application and documents submitted successfully!");
 
@@ -136,10 +148,95 @@ export default function CreateApplicationPage() {
             </ul>
           </div>
         )}
+        <div style={{ 
+  border: '1px solid #374151', 
+  padding: '20px', 
+  borderRadius: '8px', 
+  backgroundColor: '#1f2937',
+  marginTop: '20px',
+  marginBottom: '20px' 
+}}>
+  <h3 style={{ 
+    marginBottom: '16px', 
+    fontSize: '18px', 
+    fontWeight: '600',
+    color: '#f3f4f6'
+  }}>
+    Consent & Authorization
+  </h3>
+  
+  <div style={{ marginBottom: '12px' }}>
+    <label style={{ 
+      display: 'flex', 
+      alignItems: 'start', 
+      gap: '10px', 
+      cursor: 'pointer' 
+    }}>
+      <input
+        type="checkbox"
+        checked={consents.dataProcessing}
+        onChange={(e) => setConsents({ ...consents, dataProcessing: e.target.checked })}
+        required
+        style={{ 
+          marginTop: '4px', 
+          cursor: 'pointer',
+          accentColor: '#3b82f6'
+        }}
+      />
+      <span style={{ 
+        fontSize: '14px', 
+        lineHeight: '1.5',
+        color: '#d1d5db'
+      }}>
+        I consent to the processing of my personal data for recruitment purposes in accordance with applicable privacy laws. *
+      </span>
+    </label>
+  </div>
+
+  <div>
+    <label style={{ 
+      display: 'flex', 
+      alignItems: 'start', 
+      gap: '10px', 
+      cursor: 'pointer' 
+    }}>
+      <input
+        type="checkbox"
+        checked={consents.backgroundCheck}
+        onChange={(e) => setConsents({ ...consents, backgroundCheck: e.target.checked })}
+        required
+        style={{ 
+          marginTop: '4px', 
+          cursor: 'pointer',
+          accentColor: '#3b82f6'
+        }}
+      />
+      <span style={{ 
+        fontSize: '14px', 
+        lineHeight: '1.5',
+        color: '#d1d5db'
+      }}>
+        I authorize the company to conduct background checks as part of the hiring process. *
+      </span>
+    </label>
+  </div>
+
+  <p style={{ 
+    fontSize: '12px', 
+    color: '#9ca3af', 
+    marginTop: '12px' 
+  }}>
+    * Required fields
+  </p>
+</div>
+
 
         <button type="submit" disabled={loading} style={{ padding: "10px", background: "#007bff", color: "#fff", border: "none" }}>
           {loading ? "Submitting..." : "Submit Application"}
         </button>
+
+       
+     
       </form>
     </div>
   );

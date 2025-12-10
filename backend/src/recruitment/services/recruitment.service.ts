@@ -102,6 +102,10 @@ async getOffer(id: string): Promise<OfferDocument> {
   return offer;
 }
 
+  async getOffersByCandidate(candidateId: string) {
+    return this.offerModel.find({ candidateId }).populate('applicationId').exec();
+  }
+
  async updateOffer(id: string, jobOfferData: UpdateJobOfferDto): Promise<OfferDocument> {
   const currentOffer = await this.offerModel.findById(id);
   if (!currentOffer) throw new NotFoundException('offer not found');
@@ -299,6 +303,11 @@ async getApplication(id: string): Promise<ApplicationDocument> {
   if (!application) throw new NotFoundException('application not found');
   return application;
 }
+
+  async getApplicationsByCandidate(candidateId: string) {
+    return this.applicationModel.find({ candidateId }).populate('requisitionId').exec();
+  }
+
 
   async updateApplication(id: string, applicationData: UpdateApplicationDto): Promise<ApplicationDocument> {
     const currentApplication = await this.applicationModel.findById(id);

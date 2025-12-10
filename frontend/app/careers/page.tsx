@@ -157,7 +157,7 @@ export default function CareerPage() {
           </p>
 
           <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-            <Link href="/hr/requisitions/" className={styles.sidebarItem}>Apply</Link>
+            <Link href="/applications/" className={styles.sidebarItem}>Apply</Link>
           </div>
         </div>
       ))}

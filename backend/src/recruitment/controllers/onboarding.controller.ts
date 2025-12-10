@@ -11,6 +11,7 @@ import { AuthGuard } from '../../auth/guards/auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { SystemRole } from 'src/employee-profile/enums/employee-profile.enums';
+import { Public } from 'src/payroll-tracking/decorators/public.decorator';
 
 @Controller('onboarding')
 @UseGuards(AuthGuard, RolesGuard)
@@ -70,7 +71,8 @@ export class OnboardingController {
   }
 
   @Post('documents')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Public()
+  //@Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   async createDocument(@Body() dto: CreateOnboardingDocumentDto) {
     return this.onboardingService.createOnboardingDocument(dto);
   }

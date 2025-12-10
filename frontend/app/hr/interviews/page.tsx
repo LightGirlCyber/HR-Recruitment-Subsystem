@@ -197,6 +197,7 @@ export default function InterviewDashboardPage() {
       {/* Action links */}
       <Link href="/hr/interviews/create" className={styles.sidebarItem}>Create Interview</Link>
       <Link href="/hr/dashboard">Back to Dashboard</Link>
+      <Link href="/hr/feedback">add feedback</Link>
 
       {/* Confirmation Dialog */}
       <ConfirmDialog
