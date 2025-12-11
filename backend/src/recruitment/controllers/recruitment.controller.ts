@@ -17,6 +17,7 @@ import { AuthGuard } from 'src/auth/guards/auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { SystemRole } from 'src/employee-profile/enums/employee-profile.enums';
+import { Public } from 'src/payroll-tracking/decorators/public.decorator';
 
 
 @Controller('recruitment')
@@ -65,7 +66,7 @@ export class RecruitmentController {
   }
 
   @Get('requisitions')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   getAllJobRequisitions() {
     return this.recruitmentService.getAllJobRequisitions();
   }
@@ -97,16 +98,24 @@ export class RecruitmentController {
   }
 
   @Get('offers')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   getAllOffers() {
     return this.recruitmentService.getAllOffers();
   }
 
   @Get('offers/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE, SystemRole.JOB_CANDIDATE)
   getOffer(@Param('id') id: string) {
     return this.recruitmentService.getOffer(id);
   }
+
+  // Get offers by candidate ID
+  @Get('offers/candidate/:candidateId')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  getOffersByCandidate(@Param('candidateId') candidateId: string) {
+    return this.recruitmentService.getOffersByCandidate(candidateId);
+  }
+
 
   @Patch('offers/:id')
   @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
@@ -203,21 +212,29 @@ export class RecruitmentController {
   //application routes
 
   @Post('applications')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Public()
+  //@Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   createApplication(@Body() createApplicationDto: CreateApplicationDto) {
     return this.recruitmentService.createApplication(createApplicationDto);
   }
 
   @Get('applications')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE ,SystemRole.JOB_CANDIDATE)
   getAllApplications() {
     return this.recruitmentService.getAllApplications();
   }
 
   @Get('applications/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   getApplication(@Param('id') id: string) {
     return this.recruitmentService.getApplication(id);
+  }
+
+    // Get applications by candidate ID
+  @Get('applications/candidate/:candidateId')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.JOB_CANDIDATE)
+  getApplicationsByCandidate(@Param('candidateId') candidateId: string) {
+    return this.recruitmentService.getApplicationsByCandidate(candidateId);
   }
 
   @Patch('applications/:id')
