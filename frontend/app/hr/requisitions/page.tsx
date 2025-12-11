@@ -1,13 +1,13 @@
 "use client";
 
 import GenericForm, { FieldConfig } from "@/component/generic-form";
-import { createRequisition } from "@/lib/api/recruitment";
+import axiosInstance from "@/app/utils/axiosInstance";
 
 export default function CreateRequisitionPage() {
   
   const requisitionFields: FieldConfig[] = [
     {
-      name: "requisition Id",
+      name: "requisitionId",
       label: "requisition ID",
       type: "text",
       placeholder: "Enter MongoDB requisition ID",
@@ -42,17 +42,18 @@ export default function CreateRequisitionPage() {
       placeholder: "Enter MongoDB hiring manager ID",
       required: true,
     },
-    {
-      name: "publishStatus",
-      label: "Publish Status",
-      type: "select",
-      required: true,
-      options: [
-        { value: "draft", label: "Draft" },
-        { value: "published", label: "Published" },
-        { value: "closed", label: "Closed" },
-      ],
-    },
+   {
+    name: "publishStatus",
+    label: "Publish Status",
+    type: "select",
+    required: true,
+    options: [
+      { value: "", label: "-- Select Status --" }, // Placeholder option
+      { value: "draft", label: "Draft" },
+      { value: "published", label: "Published" },
+      { value: "closed", label: "Closed" },
+    ],
+  },
     {
       name: "postingDate",
       label: "Posting Date",
@@ -67,18 +68,28 @@ export default function CreateRequisitionPage() {
     },
   ];
 
-  const handleSubmit = async (data: Record<string, any>) => {
-    try {
-
+const handleSubmit = async (data: Record<string, any>) => {
+  try {
+    console.log('Submitting data:', data); // Log what we're sending
     
-      const result = await createRequisition(data);
-      alert('Requisition created successfully!');
-      console.log('Created:', result);
-    } catch (error: any) {
-      console.error("Error:", error);
-      alert('Error: ' + error.message);
-    }
-  };
+    const { templateId, ...requisitionData } = data;
+    
+    console.log('Template ID:', templateId);
+    console.log('Requisition Data:', requisitionData);
+    
+    const response = await axiosInstance.post(
+      `/recruitment/requisitions/${templateId}`,
+      requisitionData
+    );
+    
+    alert('Requisition created successfully!');
+    console.log('Created:', response.data);
+  } catch (error: any) {
+    console.error("Full error:", error);
+    console.error("Error response:", error.response?.data);
+    alert('Error: ' + (error.response?.data?.message || error.message));
+  }
+};
 
   return (
     <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
