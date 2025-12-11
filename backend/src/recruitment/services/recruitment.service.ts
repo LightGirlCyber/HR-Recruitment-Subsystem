@@ -28,6 +28,7 @@ import { ApplicationStatusHistory, ApplicationStatusHistoryDocument } from '../m
 import { OnboardingService } from './onboarding.service';
 import { OfferResponseStatus } from '../enums/offer-response-status.enum';
 import { OnboardingTaskStatus } from '../enums/onboarding-task-status.enum';
+import { OfferFinalStatus } from '../enums/offer-final-status.enum';
 
 
 @Injectable()
@@ -115,12 +116,20 @@ async getOffer(id: string): Promise<OfferDocument> {
 
   // Trigger pre-boarding when offer is accepted
   if (
-    currentOffer.applicantResponse !== OfferResponseStatus.ACCEPTED &&  updatedOffer.applicantResponse === OfferResponseStatus.ACCEPTED) {
+    currentOffer.applicantResponse !== OfferResponseStatus.ACCEPTED &&  updatedOffer.applicantResponse === OfferResponseStatus.ACCEPTED &&updatedOffer.finalStatus===OfferFinalStatus.APPROVED) {
     const startDate = updatedOffer.deadline || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
     
+//     const contractDraft = await this.onboardingService.createContract(
+//       {
+//         offerId: ,
+        
+//         grossSalary': 75000
+// }
+   // )
     // Create onboarding record with all pre-boarding tasks
     await this.onboardingService.createOnboardingTask({
       employeeId: updatedOffer.candidateId.toString(),
+      contractId : updatedOffer.candidateId.toString(),
       tasks: [
         {
           name: 'Contract Signing',
