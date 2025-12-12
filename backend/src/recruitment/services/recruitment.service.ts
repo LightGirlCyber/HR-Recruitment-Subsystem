@@ -119,17 +119,11 @@ async getOffer(id: string): Promise<OfferDocument> {
     currentOffer.applicantResponse !== OfferResponseStatus.ACCEPTED &&  updatedOffer.applicantResponse === OfferResponseStatus.ACCEPTED &&updatedOffer.finalStatus===OfferFinalStatus.APPROVED) {
     const startDate = updatedOffer.deadline || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
     
-//     const contractDraft = await this.onboardingService.createContract(
-//       {
-//         offerId: ,
-        
-//         grossSalary': 75000
-// }
-   // )
+      const contract = await this.onboardingService.getContractByOfferId(updatedOffer.id)
     // Create onboarding record with all pre-boarding tasks
     await this.onboardingService.createOnboardingTask({
       employeeId: updatedOffer.candidateId.toString(),
-      contractId : updatedOffer.candidateId.toString(),
+      contractId :contract.id.toString(),
       tasks: [
         {
           name: 'Contract Signing',
@@ -260,6 +254,10 @@ async getOffer(id: string): Promise<OfferDocument> {
     const feedback = await this.assessmentResultModel.findById(id).exec();
     if (!feedback) throw new NotFoundException('feedback not found');
     return feedback;
+  }
+
+    async getFeedbackByInterview(interviewId: string) {
+    return this.assessmentResultModel.find({ interviewId }).exec();
   }
 
   //multiple panel members can create feedback during an interview - could be useful for HR to view all feedback

@@ -97,6 +97,20 @@ export class OnboardingService {
     return contract;
   }
 
+    async getContractByOfferId(offerId: string): Promise<ContractDocument> {
+    const contract = await this.contractModel
+      .findOne({ offerId: offerId })
+      .populate('offerId')
+      .populate('documentId')
+      .exec();
+
+    if (!contract) {
+      throw new NotFoundException(`Contract for offer ID ${offerId} not found`);
+    }
+
+    return contract;
+  }
+
   
   async updateContract(contractId: string, contractData: UpdateContractDto): Promise<ContractDocument> {
 
@@ -281,13 +295,9 @@ export class OnboardingService {
     return document;
   }
 
-  async getDocumentsByCandidate(candidateId: string): Promise<DocumentDocument[]> {
-    return this.documentModel.find({ candidateId }).exec();
+  async getDocumentsByOwner(ownerId: string): Promise<DocumentDocument[]> {
+    return this.documentModel.find({ ownerId }).exec();
   }
-
-  async getDocumentsByEmployee(employeeId: string): Promise<DocumentDocument[]> {
-  return this.documentModel.find({ employeeId }).exec();
-}
 
   async updateOnboardingDocument(id: string,documentData: UpdateOnboardingDocumentDto): Promise<DocumentDocument> {
     const updatedDocument = await this.documentModel.findByIdAndUpdate(id,documentData,{ new: true, runValidators: true });

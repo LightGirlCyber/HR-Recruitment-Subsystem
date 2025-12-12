@@ -16,13 +16,19 @@ export default function InterviewDashboardPage() {
   const searchResultRef = useRef<HTMLDivElement>(null);
   const [interviews, setInterviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
+  const [feedbackMap, setFeedbackMap] = useState<Record<string, any[]>>({});
+
   const [confirmDialog, setConfirmDialog] = useState({
     isOpen: false,
     id: '',
     title: '',
     type: 'interview' as 'interview'
   });
+
+  // Determine what to display based on search - MOVED UP BEFORE USE
+  const displayInterviews = searchResult?.data
+    ? [searchResult.data] 
+    : interviews;
  
   //load all interviews
   useEffect(() => {
@@ -39,6 +45,38 @@ export default function InterviewDashboardPage() {
 
     loadAll();
   }, []);
+
+  // Load feedback for all interviews
+  useEffect(() => {
+    async function loadFeedback() {
+      try {
+        const feedbackPromises = displayInterviews.map(async (interview) => {
+          try {
+            const response = await axiosInstance.get(
+              `/recruitment/feedback/by-interview/${interview._id}`
+            );
+            return { interviewId: interview._id, feedback: response.data };
+          } catch (err) {
+            return { interviewId: interview._id, feedback: [] };
+          }
+        });
+        
+        const results = await Promise.all(feedbackPromises);
+        const map = results.reduce((acc, { interviewId, feedback }) => {
+          acc[interviewId] = feedback;
+          return acc;
+        }, {} as Record<string, any[]>);
+        
+        setFeedbackMap(map);
+      } catch (err) {
+        console.error("Error loading feedback:", err);
+      }
+    }
+
+    if (displayInterviews.length > 0) {
+      loadFeedback();
+    }
+  }, [displayInterviews]);
 
   //smooth searching
   useEffect(() => {
@@ -103,11 +141,6 @@ export default function InterviewDashboardPage() {
   };
 
   if (loading && !searchResult) return <div className={styles.loading}>Loading...</div>;
-
-  // Determine what to display based on search
-  const displayInterviews = searchResult?.data
-    ? [searchResult.data] 
-    : interviews;
  
   return (
     <div className={styles.container}>
@@ -151,17 +184,22 @@ export default function InterviewDashboardPage() {
 
         {displayInterviews.map((interview) => (
           <div
-            key={interview._id} 
-            className={`${styles.card} ${searchResult?.data?._id === interview._id ? styles.highlight : ''}`}
-            ref={searchResult?.data?._id === interview._id ? searchResultRef : null}
+            key={interview._id}
             style={{
+              display: "grid",
+              gridTemplateColumns: "2fr 1fr",
+              gap: "20px",
               padding: "10px",
               border: "1px solid #ddd",
               borderRadius: "6px",
               marginBottom: "10px",
             }}
+            className={`${styles.card} ${searchResult?.data?._id === interview._id ? styles.highlight : ''}`}
+            ref={searchResult?.data?._id === interview._id ? searchResultRef : null}
           >
-             <p><strong>ID:</strong> {interview._id}</p>
+            {/* Left side - Interview details */}
+            <div>
+              <p><strong>ID:</strong> {interview._id}</p>
               <p><strong>Application ID:</strong> {interview.applicationId}</p>
               <p><strong>Stage:</strong> {interview.stage}</p>
               <p><strong>Scheduled Date:</strong> {interview.scheduledDate ? new Date(interview.scheduledDate).toLocaleDateString() : 'N/A'}</p>
@@ -172,32 +210,129 @@ export default function InterviewDashboardPage() {
               <p><strong>Calendar Event ID:</strong> {interview.calendarEventId || 'N/A'}</p>
               <p><strong>Feedback ID:</strong> {interview.feedbackId || 'N/A'}</p>
               <p><strong>Candidate Feedback:</strong> {interview.candidateFeedback || 'N/A'}</p>
-                          <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-              <Link
-                href={`/hr/interviews/${interview._id}/update`}
-                className={styles.updateBtn}
-              >
-                Update
-              </Link>
+              
+              <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+                <Link
+                  href={`/hr/interviews/${interview._id}/update`}
+                  className={styles.updateBtn}
+                >
+                  Update Interview
+                </Link>
 
-              {/*<button 
-                onClick={() => handleDeleteClick(
-                  interview._id, 
-                  `Interview ${interview._id}`,
-                )}
-                className={styles.deleteBtn}
-              >
-                Delete
-              </button>*/}
+                <Link
+                  href={`/hr/feedback?interviewId=${interview._id}&interviewerId=${interview.panel?.[0] || ''}`}
+                  className={styles.updateBtn}
+                >
+                  Add Feedback
+                </Link>
+              </div>
+            </div>
+
+            {/* Right side - Feedback box */}
+            <div style={{
+              border: "1px solid #d1d5db",
+              borderRadius: "8px",
+              padding: "15px",
+              backgroundColor: "#ffffff",
+              boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)"
+            }}>
+              <h3 style={{ 
+                margin: "0 0 15px 0", 
+                fontSize: "18px",
+                color: "#1f2937",
+                fontWeight: "600",
+                borderBottom: "2px solid #3b82f6",
+                paddingBottom: "8px"
+              }}>
+                Feedback
+              </h3>
+              {feedbackMap[interview._id]?.length > 0 ? (
+                <div style={{ maxHeight: "300px", overflowY: "auto" }}>
+                  {feedbackMap[interview._id].map((fb: any) => (
+                    <div key={fb._id} style={{
+                      padding: "12px",
+                      marginBottom: "12px",
+                      backgroundColor: "#f8fafc",
+                      borderRadius: "6px",
+                      border: "1px solid #e2e8f0",
+                      boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)"
+                    }}>
+                      <p style={{ 
+                        margin: "0 0 8px 0",
+                        fontSize: "16px",
+                        fontWeight: "600",
+                        color: "#059669"
+                      }}>
+                        <strong>Score:</strong> {fb.score}/100
+                      </p>
+                      <p style={{ 
+                        margin: "0 0 8px 0",
+                        fontSize: "14px",
+                        color: "#374151"
+                      }}>
+                        <strong>Interviewer:</strong> {fb.interviewerId}
+                      </p>
+                      {fb.comments && (
+                        <p style={{ 
+                          margin: "0 0 8px 0",
+                          fontSize: "14px",
+                          color: "#6b7280",
+                          fontStyle: "italic",
+                          paddingTop: "8px",
+                          borderTop: "1px solid #e5e7eb"
+                        }}>
+                          <strong style={{ color: "#374151" }}>Comments:</strong> {fb.comments}
+                        </p>
+                      )}
+                      {/* Edit button */}
+                      <Link
+                        href={`/hr/feedback/${fb._id}/update`}
+                        style={{
+                          display: "inline-block",
+                          marginTop: "8px",
+                          padding: "6px 12px",
+                          backgroundColor: "#3b82f6",
+                          color: "white",
+                          borderRadius: "4px",
+                          textDecoration: "none",
+                          fontSize: "13px",
+                          fontWeight: "500",
+                          transition: "background-color 0.2s"
+                        }}
+                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = "#2563eb"}
+                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = "#3b82f6"}
+                      >
+                        Edit Feedback
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ 
+                  color: "#9ca3af", 
+                  fontStyle: "italic",
+                  textAlign: "center",
+                  padding: "20px 0",
+                  fontSize: "14px"
+                }}>
+                  No feedback yet
+                </p>
+              )}
             </div>
           </div>
         ))}
       </>
 
       {/* Action links */}
-      <Link href="/hr/interviews/create" className={styles.sidebarItem}>Create Interview</Link>
-      <Link href="/hr/dashboard">Back to Dashboard</Link>
-      <Link href="/hr/feedback">add feedback</Link>
+      <Link href="/hr/interviews/create" className={styles.sidebarItem}>
+        Create Interview
+      </Link>
+      <Link href="/hr/dashboard" className={styles.sidebarItem}>
+        Back to Dashboard
+      </Link>
+      <Link href="/hr/feedback/create" className={styles.sidebarItem}>
+        Add Feedback
+      </Link>
 
       {/* Confirmation Dialog */}
       <ConfirmDialog

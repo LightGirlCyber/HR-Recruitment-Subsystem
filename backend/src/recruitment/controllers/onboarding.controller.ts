@@ -32,6 +32,12 @@ export class OnboardingController {
     return this.onboardingService.getContractById(id);
   }
 
+  @Get('contracts/by-offer/:offerId')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE ,  SystemRole.JOB_CANDIDATE)
+  async getContractByOfferId(@Param('offerId') offerId: string) {
+    return this.onboardingService.getContractByOfferId(offerId);
+  }
+
   @Post('contracts')
   @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
   async createContract(@Body() dto: CreateContractDto) {
@@ -39,46 +45,41 @@ export class OnboardingController {
   }
 
   @Patch('contracts/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   async updateContract(@Param('id') id: string, @Body() dto: UpdateContractDto) {
     return this.onboardingService.updateContract(id, dto);
   }
 
-  // Document related controller functions
+// Document related controller functions
 
-  @Get('documents')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
-  async getAllDocuments() {
-    return this.onboardingService.getAllOnboardingDocuments();
-  }
+@Get('documents')
+@Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE)
+async getAllDocuments() {
+  return this.onboardingService.getAllOnboardingDocuments();
+}
 
-  @Get('documents/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
-  async getDocument(@Param('id') id: string) {
-    return this.onboardingService.getOnboardingDocument(id);
-  }
+@Get('documents/:ownerId')
+@Roles(SystemRole.HR_MANAGER, SystemRole.DEPARTMENT_MANAGER, SystemRole.JOB_CANDIDATE, SystemRole.DEPARTMENT_EMPLOYEE)
+async getDocumentsByOwner(@Param('ownerId') ownerId: string) {
+  return this.onboardingService.getDocumentsByOwner(ownerId);
+}
 
-  @Get('documents/candidate/:candidateId')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
-  async getDocumentsByCandidate(@Param('candidateId') candidateId: string) {
-    return this.onboardingService.getDocumentsByCandidate(candidateId);
-  }
-
-  @Get('documents/employee/:employeeId')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
-  async getDocumentsByEmployee(@Param('employeeId') employeeId: string) {
-    return this.onboardingService.getDocumentsByEmployee(employeeId);
-  }
+// GENERIC ROUTE LAST - this catches anything that didn't match above
+@Get('documents/:id')
+@Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+async getDocument(@Param('id') id: string) {
+  return this.onboardingService.getOnboardingDocument(id);
+}
 
   @Post('documents')
-  @Public()
-  //@Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  //@Public()
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   async createDocument(@Body() dto: CreateOnboardingDocumentDto) {
     return this.onboardingService.createOnboardingDocument(dto);
   }
 
   @Patch('documents/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   async updateDocument(@Param('id') id: string, @Body() dto: UpdateOnboardingDocumentDto) {
     return this.onboardingService.updateOnboardingDocument(id, dto);
   }
@@ -92,7 +93,7 @@ export class OnboardingController {
   // Onboarding task related controller functions
 
   @Get('tasks')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE,  SystemRole.JOB_CANDIDATE)
   async getAllTasks() {
     return this.onboardingService.getAllTasks();
   }
@@ -110,7 +111,7 @@ export class OnboardingController {
   }
 
   @Patch('tasks/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   async updateTask(@Param('id') id: string, @Body() dto: UpdateOnboardingTaskDto) {
     return this.onboardingService.updateOnboardingTask(id, dto);
   }

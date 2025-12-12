@@ -118,7 +118,7 @@ export class RecruitmentController {
 
 
   @Patch('offers/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE , SystemRole.JOB_CANDIDATE)
   updateOffer(@Param('id') id: string, @Body() updateJobOfferDto: UpdateJobOfferDto) {
     return this.recruitmentService.updateOffer(id, updateJobOfferDto);
   }
@@ -184,10 +184,11 @@ export class RecruitmentController {
     return this.recruitmentService.getAllFeedback();
   }
 
-  // @Get('feedback/by-interview/:interviewId') 
-  // getFeedbackByInterview(@Param('interviewId') interviewId: string) {
-  //   return this.recruitmentService.getFeedbackByInterview(interviewId);
-  // }
+  @Get('feedback/by-interview/:interviewId') 
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  getFeedbackByInterview(@Param('interviewId') interviewId: string) {
+    return this.recruitmentService.getFeedbackByInterview(interviewId);
+  }
 
   @Get('feedback/:id')
   @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
@@ -212,7 +213,7 @@ export class RecruitmentController {
   //application routes
 
   @Post('applications')
-  @Public()
+  @Roles(SystemRole.JOB_CANDIDATE)
   //@Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   createApplication(@Body() createApplicationDto: CreateApplicationDto) {
     return this.recruitmentService.createApplication(createApplicationDto);
