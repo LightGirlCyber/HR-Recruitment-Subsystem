@@ -13,6 +13,12 @@ type TerminationRequest = {
   status: string;
 };
 
+type ChecklistItem = {
+  department: string;
+  status?: string;
+  comments?: string;
+};
+
 type Task = {
   taskName: string;
   assignedTo: string;
@@ -21,12 +27,18 @@ type Task = {
   notes?: string;
 };
 
+const DEFAULT_ITEMS: ChecklistItem[] = [
+  { department: "IT Department", status: "pending", comments: "Asset return and access revocation" },
+  { department: "HR Manager", status: "pending", comments: "Exit interview" },
+  { department: "Finance Team", status: "pending", comments: "Final clearance" },
+  { department: "System Admin", status: "pending", comments: "System access removal" },
+  { department: "Payroll Team", status: "pending", comments: "Final payroll processing" }
+];
+
 const DEFAULT_TASKS: Task[] = [
-  { taskName: "IT Asset Return", assignedTo: "IT Department", status: "pending" },
-  { taskName: "HR Exit Interview", assignedTo: "HR Manager", status: "pending" },
-  { taskName: "Finance Clearance", assignedTo: "Finance Team", status: "pending" },
-  { taskName: "Access Revocation", assignedTo: "System Admin", status: "pending" },
-  { taskName: "Final Payroll Processing", assignedTo: "Payroll Team", status: "pending" }
+  { taskName: "Return Laptop", assignedTo: "IT Department", status: "pending" },
+  { taskName: "Return Access Card", assignedTo: "Security", status: "pending" },
+  { taskName: "Complete Exit Interview", assignedTo: "HR Manager", status: "pending" }
 ];
 
 export default function CreateChecklistPage() {
@@ -36,10 +48,11 @@ export default function CreateChecklistPage() {
   const [terminationRequests, setTerminationRequests] = useState<TerminationRequest[]>([]);
   
   const [formData, setFormData] = useState({
-    terminationRequestId: "",
-    overallStatus: "pending"
+    terminationId: "", 
+    cardReturned: false
   });
 
+  const [items, setItems] = useState<ChecklistItem[]>(DEFAULT_ITEMS);
   const [tasks, setTasks] = useState<Task[]>(DEFAULT_TASKS);
 
   useEffect(() => {
@@ -49,14 +62,24 @@ export default function CreateChecklistPage() {
   const loadTerminationRequests = async () => {
     try {
       const response = await axiosInstance.get("/offboarding/requests");
-      // Filter for approved requests that might not have checklists yet
-      const approved = (response.data || []).filter(
-        (req: TerminationRequest) => req.status === "approved" || req.status === "in_review"
-      );
-      setTerminationRequests(approved);
+      setTerminationRequests(response.data || []);
     } catch (err) {
       console.error("Failed to load termination requests:", err);
     }
+  };
+
+  const handleAddItem = () => {
+    setItems([...items, { department: "", status: "pending", comments: "" }]);
+  };
+
+  const handleRemoveItem = (index: number) => {
+    setItems(items.filter((_, i) => i !== index));
+  };
+
+  const handleItemChange = (index: number, field: keyof ChecklistItem, value: string) => {
+    const updatedItems = [...items];
+    updatedItems[index] = { ...updatedItems[index], [field]: value };
+    setItems(updatedItems);
   };
 
   const handleAddTask = () => {
@@ -76,14 +99,22 @@ export default function CreateChecklistPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.terminationRequestId) {
+    if (!formData.terminationId) {
       setError("Please select a termination request");
       return;
     }
 
-    if (tasks.length === 0) {
-      setError("Please add at least one task");
+    if (items.length === 0) {
+      setError("Please add at least one checklist item");
       return;
+    }
+
+    // Validate items
+    for (const item of items) {
+      if (!item.department) {
+        setError("All items must have a department");
+        return;
+      }
     }
 
     // Validate tasks
@@ -98,16 +129,27 @@ export default function CreateChecklistPage() {
     setError(null);
 
     try {
-      await axiosInstance.post("/offboarding/checklists", {
-        terminationRequestId: formData.terminationRequestId,
+      const payload = {
+        terminationId: formData.terminationId,
+        items: items,
         tasks: tasks,
-        overallStatus: formData.overallStatus
-      });
-
+        cardReturned: formData.cardReturned
+      };
+      
+      console.log("Sending payload:", payload);
+      
+      const response = await axiosInstance.post("/offboarding/checklists", payload);
+      
+      console.log("Success response:", response.data);
       router.push("/offboarding/checklists");
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to create checklist");
-      console.error(err);
+      console.error("Full error:", err);
+      console.error("Error response:", err.response);
+      console.error("Error data:", err.response?.data);
+      console.error("Error message:", err.response?.data?.message);
+      console.error("Error details:", err.response?.data?.error);
+      
+      setError(err.response?.data?.message || err.response?.data?.error || "Failed to create checklist");
     } finally {
       setLoading(false);
     }
@@ -140,8 +182,8 @@ export default function CreateChecklistPage() {
               Termination Request <span style={{ color: "red" }}>*</span>
             </label>
             <select
-              value={formData.terminationRequestId}
-              onChange={(e) => setFormData({ ...formData, terminationRequestId: e.target.value })}
+              value={formData.terminationId}
+              onChange={(e) => setFormData({ ...formData, terminationId: e.target.value })}
               className={styles.select}
               required
             >
@@ -154,26 +196,135 @@ export default function CreateChecklistPage() {
             </select>
             {terminationRequests.length === 0 && (
               <small style={{ color: "#64748b", display: "block", marginTop: 4 }}>
-                No approved termination requests available. Create one first.
+                No termination requests available. Create one first.
               </small>
             )}
           </div>
 
-          {/* Overall Status */}
+          {/* Card Returned */}
           <div className={styles.formGroup}>
-            <label className={styles.label}>
-              Overall Status <span style={{ color: "red" }}>*</span>
+            <label className={styles.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <input
+                type="checkbox"
+                checked={formData.cardReturned}
+                onChange={(e) => setFormData({ ...formData, cardReturned: e.target.checked })}
+                style={{ width: "auto", cursor: "pointer" }}
+              />
+              Card Returned
             </label>
-            <select
-              value={formData.overallStatus}
-              onChange={(e) => setFormData({ ...formData, overallStatus: e.target.value })}
-              className={styles.select}
-              required
+          </div>
+        </div>
+
+        {/* Checklist Items Section */}
+        <div style={{ marginBottom: 24 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Department Approvals</h3>
+            <button
+              type="button"
+              onClick={handleAddItem}
+              className={styles.updateButton}
+              style={{ background: "#16a34a" }}
             >
-              <option value="pending">Pending</option>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-            </select>
+              + Add Item
+            </button>
+          </div>
+
+          <div style={{ display: "grid", gap: 16 }}>
+            {items.map((item, index) => (
+              <div 
+                key={index} 
+                style={{ 
+                  padding: 16, 
+                  background: "#f8fafc", 
+                  borderRadius: 8, 
+                  border: "1px solid #e2e8f0" 
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <h4 style={{ margin: 0, fontSize: 16 }}>Item {index + 1}</h4>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveItem(index)}
+                    style={{
+                      background: "#ef4444",
+                      color: "white",
+                      border: "none",
+                      padding: "6px 12px",
+                      borderRadius: 4,
+                      cursor: "pointer",
+                      fontSize: 13
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+
+                <div style={{ display: "grid", gap: 12 }}>
+                  <div>
+                    <label style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+                      Department <span style={{ color: "red" }}>*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={item.department}
+                      onChange={(e) => handleItemChange(index, "department", e.target.value)}
+                      placeholder="e.g., IT Department"
+                      className={styles.input}
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div>
+                      <label style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+                        Status
+                      </label>
+                      <select
+                        value={item.status || "pending"}
+                        onChange={(e) => handleItemChange(index, "status", e.target.value)}
+                        className={styles.select}
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
+                        Comments <span style={{ color: "#999" }}>(Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={item.comments || ""}
+                        onChange={(e) => handleItemChange(index, "comments", e.target.value)}
+                        placeholder="Additional notes"
+                        className={styles.input}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {items.length === 0 && (
+              <div style={{ 
+                padding: 32, 
+                textAlign: "center", 
+                background: "#f8fafc", 
+                borderRadius: 8,
+                border: "2px dashed #e2e8f0"
+              }}>
+                <p style={{ color: "#64748b", marginBottom: 12 }}>No items added yet</p>
+                <button
+                  type="button"
+                  onClick={handleAddItem}
+                  className={styles.updateButton}
+                >
+                  Add Your First Item
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
@@ -185,7 +336,7 @@ export default function CreateChecklistPage() {
               type="button"
               onClick={handleAddTask}
               className={styles.updateButton}
-              style={{ background: "#16a34a" }}
+              style={{ background: "#8b5cf6" }}
             >
               + Add Task
             </button>
@@ -197,9 +348,9 @@ export default function CreateChecklistPage() {
                 key={index} 
                 style={{ 
                   padding: 16, 
-                  background: "#f8fafc", 
+                  background: "#faf5ff", 
                   borderRadius: 8, 
-                  border: "1px solid #e2e8f0" 
+                  border: "1px solid #e9d5ff" 
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
@@ -230,7 +381,7 @@ export default function CreateChecklistPage() {
                       type="text"
                       value={task.taskName}
                       onChange={(e) => handleTaskChange(index, "taskName", e.target.value)}
-                      placeholder="e.g., IT Asset Return"
+                      placeholder="e.g., Return Laptop"
                       className={styles.input}
                       required
                     />
@@ -284,9 +435,9 @@ export default function CreateChecklistPage() {
               <div style={{ 
                 padding: 32, 
                 textAlign: "center", 
-                background: "#f8fafc", 
+                background: "#faf5ff", 
                 borderRadius: 8,
-                border: "2px dashed #e2e8f0"
+                border: "2px dashed #e9d5ff"
               }}>
                 <p style={{ color: "#64748b", marginBottom: 12 }}>No tasks added yet</p>
                 <button
