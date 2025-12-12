@@ -82,6 +82,33 @@ export default function CreateOfferPage() {
       type: "date",
       required: true,
     },
+    
+    {
+      name: "acceptanceDate",
+      label: "Contract Acceptance Date",
+      type: "date",
+      required: true,
+    },
+    {
+      name: "documentId",
+      label: "Contract Document ID",
+      type: "text",
+      placeholder: "Enter document ID",
+      required: true,
+    },
+    {
+      name: "employerSignatureUrl",
+      label: "Employer Signature URL",
+      type: "text",
+      placeholder: "Enter employer signature URL",
+      required: true,
+    },
+    {
+      name: "employerSignedAt",
+      label: "Employer Signed Date",
+      type: "date",
+      required: true,
+    },
   ];
 
   const handleSubmit = async (data: Record<string, any>) => {
@@ -94,10 +121,13 @@ export default function CreateOfferPage() {
         data.benefits = data.benefits.split(',').map((benefit: string) => benefit.trim()).filter(Boolean);
       }
       
-      // Convert deadline to ISO format if provided
-      if (data.deadline) {
-        data.deadline = new Date(data.deadline).toISOString();
-      }
+      // Convert dates to ISO format if provided
+      const dateFields = ['deadline', 'acceptanceDate', 'employeeSignedAt', 'employerSignedAt'];
+      dateFields.forEach(field => {
+        if (data[field]) {
+          data[field] = new Date(data[field]).toISOString();
+        }
+      });
       
       // Convert salary fields to numbers
       if (data.grossSalary) {
@@ -107,47 +137,116 @@ export default function CreateOfferPage() {
         data.signingBonus = Number(data.signingBonus);
       }
       
-      // Set default statuses (lowercase to match backend enums)
-      data.applicantResponse = 'pending';
-      data.finalStatus = 'pending';
+      // Separate offer and contract data
+      const offerData = {
+        applicationId: data.applicationId,
+        candidateId: data.candidateId,
+        hrEmployeeId: data.hrEmployeeId,
+        role: data.role,
+        grossSalary: data.grossSalary,
+        signingBonus: data.signingBonus,
+        benefits: data.benefits,
+        insurances: data.insurances,
+        conditions: data.conditions,
+        content: data.content,
+        deadline: data.deadline,
+        applicantResponse: 'pending',
+        finalStatus: 'pending',
+      };
+
+      const contractData = {
+        acceptanceDate: data.acceptanceDate,
+        grossSalary: data.grossSalary,
+        signingBonus: data.signingBonus,
+        role: data.role,
+        benefits: data.benefits,
+        documentId: data.documentId,
+        employerSignatureUrl: data.employerSignatureUrl,
+        employeeSignedAt: data.employeeSignedAt,
+        employerSignedAt: data.employerSignedAt,
+      };
       
-      // Remove empty optional fields
-      const cleanedData = Object.fromEntries(
-        Object.entries(data).filter(([_, value]) => {
+      // Remove empty optional fields from both
+      const cleanOfferData = Object.fromEntries(
+        Object.entries(offerData).filter(([_, value]) => {
+          if (value === '' || value === null || value === undefined) return false;
+          if (Array.isArray(value) && value.length === 0) return false;
+          return true;
+        })
+      );
+
+      const cleanContractData = Object.fromEntries(
+        Object.entries(contractData).filter(([_, value]) => {
           if (value === '' || value === null || value === undefined) return false;
           if (Array.isArray(value) && value.length === 0) return false;
           return true;
         })
       );
       
-      console.log('=== CLEANED DATA TO SEND ===');
-      console.log(JSON.stringify(cleanedData, null, 2));
+      console.log('=== CLEANED OFFER DATA ===');
+      console.log(JSON.stringify(cleanOfferData, null, 2));
+      console.log('=== CLEANED CONTRACT DATA ===');
+      console.log(JSON.stringify(cleanContractData, null, 2));
       
-      const response = await axiosInstance.post(
+      // First, create the offer
+      const offerResponse = await axiosInstance.post(
         '/recruitment/offers',
-        cleanedData
+        cleanOfferData
       );
       
-      alert('Offer created successfully!');
-      console.log('Created:', response.data);
+      console.log(' Offer created:', offerResponse.data);
+      
+      // Then, ALWAYS create the contract with the offer ID
+      cleanContractData.offerId = offerResponse.data._id;
+      
+      const contractResponse = await axiosInstance.post(
+        '/onboarding/contracts',
+        cleanContractData
+      );
+      
+      console.log(' Contract created:', contractResponse.data);
+      alert(' Offer and Contract created successfully!');
+      
     } catch (error: any) {
       console.error('=== ERROR ===');
       console.error('Full error:', error);
       console.error('Error response:', error.response?.data);
       console.error('Error status:', error.response?.status);
-      alert('Error: ' + (error.response?.data?.message || error.message));
+      alert(' Error: ' + (error.response?.data?.message || error.message));
     }
   };
 
   return (
     <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
       <h1 style={{ fontSize: '32px', marginBottom: '24px', color: '#1e293b' }}>
-        Create Job Offer
+        Create Job Offer & Contract
       </h1>
+      
+      {/* Updated Info Banner */}
+      <div style={{ 
+        padding: '20px', 
+        backgroundColor: '#dbeafe', 
+        borderRadius: '8px', 
+        marginBottom: '24px',
+        border: '2px solid #3b82f6'
+      }}>
+        <h3 style={{ margin: '0 0 10px 0', color: '#1e40af', fontSize: '18px', fontWeight: '600' }}>
+          📋 Creating Offer & Contract Together
+        </h3>
+        <p style={{ margin: '0 0 8px 0', color: '#1e3a8a', lineHeight: '1.6' }}>
+          This form will create both an <strong>Offer</strong> and a <strong>Contract</strong> simultaneously. 
+          Both documents will be automatically linked together.
+        </p>
+        <p style={{ margin: 0, color: '#1e3a8a', lineHeight: '1.6' }}>
+          • <strong>Fields 1-11:</strong> Offer Details<br/>
+          • <strong>Fields 12-16:</strong> Contract Details
+        </p>
+      </div>
+
       <GenericForm
         fields={offerFields}
         onSubmit={handleSubmit}
-        submitButtonText="Create Offer"
+        submitButtonText=" Create Offer & Contract"
       />
     </div>
   );
