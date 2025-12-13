@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { CreateJobOfferDto } from '../dto/create-job-offer.dto';
 import { UpdateJobOfferDto } from '../dto/update-job-offer.dto';
 import { Offer, OfferDocument } from '../models/offer.schema';
@@ -214,6 +214,35 @@ async getOffer(id: string): Promise<OfferDocument> {
     if (!interview) throw new NotFoundException('interview not found');
     return interview;
   }
+  async getInterviewByApplicationId(applicationId: string): Promise<InterviewDocument> {
+  const interview = await this.interviewModel
+    .findOne({ applicationId })
+    .exec();
+  
+  if (!interview) {
+    throw new NotFoundException(`Interview not found for application ID: ${applicationId}`);
+  }
+  
+  return interview;
+}
+
+async getInterviewByEmployeeId(employeeId: string): Promise<InterviewDocument[]> {
+  const applications = await this.applicationModel.find({ candidateId: employeeId }).select('_id').exec();
+  
+  if (!applications || applications.length === 0) {
+    throw new NotFoundException(`No applications found for employee ID: ${employeeId}`);
+  }
+  
+  const applicationIds = applications.map(app => app._id);
+  
+  const interviews = await this.interviewModel.find({ applicationId: { $in: applicationIds } }).exec();
+  
+  if (!interviews || interviews.length === 0) {
+    throw new NotFoundException(`No interviews found for employee ID: ${employeeId}`);
+  }
+  
+  return interviews;
+}
 
   async updateInterview(id: string, interviewData: UpdateInterviewDto): Promise<InterviewDocument> {
     const updatedInterview = await this.interviewModel.findByIdAndUpdate(id, interviewData, { new: true });
@@ -416,9 +445,18 @@ async getApplication(id: string): Promise<ApplicationDocument> {
 }
 
 async getApplicationHistory(applicationId: string): Promise<ApplicationStatusHistoryDocument[]> {
-  return this.applicationHistoryModel.find({ applicationId }).populate('changedBy').sort({ createdAt: -1 }).exec();
+  console.log('Searching for applicationId:', applicationId);
+  
+  const history = await this.applicationHistoryModel
+    .find({ applicationId: new Types.ObjectId(applicationId) })
+    // Remove .populate('changedBy', 'name email')
+    .sort({ createdAt: -1 })
+    .exec();
+    
+  console.log('Found history records:', history.length);
+  
+  return history;
 }
-
   //template services
 
   async createJobTemplate(jobTemplateData: CreateJobTemplateDto): Promise<JobTemplateDocument> {

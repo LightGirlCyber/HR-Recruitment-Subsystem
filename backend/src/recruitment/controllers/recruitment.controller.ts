@@ -151,17 +151,22 @@ export class RecruitmentController {
     return this.recruitmentService.getAllInterviews();
   }
 
+   @Get('interviews/:id')
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+  getInterview(@Param('id') id: string) {
+    return this.recruitmentService.getInterview(id);
+  }
+
+  @Get('interviews/:applicationId')
+  @Roles(SystemRole.JOB_CANDIDATE )
+  getInterviewByApplicationId( @Param('applicationId') applicationId: string){
+  return this.recruitmentService.getInterviewByApplicationId(applicationId);
+  }
+
   @Get('interviews/panel-member/:userId')
   @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
   getInterviewsByPanelMember(@Param('userId') userId: string) {
     return this.recruitmentService.getInterviewsByPanelMember(userId);
-  }
-
-
-  @Get('interviews/:id')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
-  getInterview(@Param('id') id: string) {
-    return this.recruitmentService.getInterview(id);
   }
 
   @Patch('interviews/:id')
@@ -204,11 +209,14 @@ export class RecruitmentController {
 
   // application history routes
 
-  @Get('applications/:id/history')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
-  getApplicationHistory(@Param('id') id: string) {
-    return this.recruitmentService.getApplicationHistory(id);
-  }
+ @Get('applications/:id/history')
+@Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE, SystemRole.DEPARTMENT_EMPLOYEE)
+async getApplicationHistory(@Param('id') id: string) {  // Add 'async' here
+  console.log('Getting history for application:', id);
+  const result = await this.recruitmentService.getApplicationHistory(id);  // Add 'await' here
+  console.log('History result:', result);
+  return result;
+}
 
   //application routes
 

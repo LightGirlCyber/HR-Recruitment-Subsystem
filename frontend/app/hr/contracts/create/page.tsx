@@ -75,12 +75,12 @@ function CreateContractContent() {
       placeholder: "Enter employer signature URL",
       required: true,
     },
-    {
-      name: "employeeSignedAt",
-      label: "Employee Signed Date",
-      type: "date",
-      required: true,
-    },
+    // {
+    //   name: "employeeSignedAt",
+    //   label: "Employee Signed Date",
+    //   type: "date",
+    //   required: true,
+    // },
     {
       name: "employerSignedAt",
       label: "Employer Signed Date",

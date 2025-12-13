@@ -352,7 +352,7 @@ export default function OfferDashboardPage() {
                           fontWeight: "500",
                         }}
                       >
-                        Update
+                        Update Document
                       </Link>
                       <button
                         onClick={() => handleDeleteClick(contractDocument._id, `Document ${contractDocument._id}`, 'document')}
@@ -367,7 +367,7 @@ export default function OfferDashboardPage() {
                           cursor: "pointer",
                         }}
                       >
-                        Delete
+                        Delete Document
                       </button>
                     </div>
                   </div>

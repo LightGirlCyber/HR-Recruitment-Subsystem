@@ -11,7 +11,7 @@ interface HistoryEntry {
   newStage?: string;
   oldStatus?: string;
   newStatus?: string;
-  changedBy: {
+  changedBy?: {
     _id: string;
     name?: string;
     email?: string;
@@ -26,30 +26,36 @@ export default function ApplicationHistoryPage() {
   const id = params.id as string;
   
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [applications, setApplications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchHistory = async () => {
-      try {
+  async function fetchHistory() {
+    if (!id) {
+      setError("No application ID provided");
+      setLoading(false);
+      return;
+    }
 
-        const applicationResponse = await axiosInstance.get(`/recruitment/applications/${id}`);
-        const applicationId = applicationResponse.data._id;
-        const response = await axiosInstance.get(
-          `/recruitment/applications/${applicationId}/history`
-        );
-        setHistory(response.data);
-      } catch (error: any) {
-        console.error("Error fetching history:", error);
-        setError(error.response?.data?.message || "Failed to load application history");
-      } finally {
-        setLoading(false);
-      }
-    };
+    console.log('Fetching history for application ID:', id); // Add this
 
-    fetchHistory();
-  }, [id]);
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await axiosInstance.get(`/recruitment/applications/${id}/history`);
+      console.log('History response:', response.data); // Add this
+      setHistory(response.data);
+    } catch (err: any) {
+      console.error("Error fetching application history:", err);
+      console.error("Error response:", err.response); // Add this
+      setError(err.response?.data?.message || "Failed to load application history");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  fetchHistory();
+}, [id]);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('en-US', {
@@ -92,21 +98,31 @@ export default function ApplicationHistoryPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: '40px', textAlign: 'center' }}>
-        <div style={{ fontSize: '18px', color: '#64748b' }}>Loading history...</div>
+      <div style={{ 
+        padding: '40px', 
+        textAlign: 'center',
+        backgroundColor: '#0f172a',
+        minHeight: '100vh',
+        color: '#94a3b8'
+      }}>
+        <div style={{ fontSize: '18px' }}>Loading history...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ padding: '40px' }}>
+      <div style={{ 
+        padding: '40px',
+        backgroundColor: '#0f172a',
+        minHeight: '100vh'
+      }}>
         <div style={{
-          backgroundColor: '#fee2e2',
-          border: '1px solid #fecaca',
+          backgroundColor: '#7f1d1d',
+          border: '1px solid #991b1b',
           borderRadius: '8px',
           padding: '16px',
-          color: '#991b1b'
+          color: '#fca5a5'
         }}>
           <strong>Error:</strong> {error}
         </div>
@@ -119,8 +135,12 @@ export default function ApplicationHistoryPage() {
             color: 'white',
             border: 'none',
             borderRadius: '6px',
-            cursor: 'pointer'
+            cursor: 'pointer',
+            fontSize: '14px',
+            transition: 'all 0.2s'
           }}
+          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#2563eb'}
+          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#3b82f6'}
         >
           Back to Applications
         </button>
@@ -129,39 +149,89 @@ export default function ApplicationHistoryPage() {
   }
 
   return (
-    <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
+    <div style={{ 
+      padding: '40px', 
+      backgroundColor: '#0f172a', 
+      minHeight: '100vh' 
+    }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        <div style={{ marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+        {/* Header */}
+        <div style={{ 
+          marginBottom: '32px', 
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: '16px' 
+        }}>
           <button
             onClick={() => router.back()}
             style={{
               padding: '8px 16px',
-              backgroundColor: 'white',
-              border: '1px solid #e2e8f0',
+              backgroundColor: '#1e293b',
+              border: '1px solid #334155',
               borderRadius: '6px',
               cursor: 'pointer',
               fontSize: '14px',
-              color: '#475569'
+              color: '#cbd5e1',
+              transition: 'all 0.2s'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = '#334155';
+              e.currentTarget.style.borderColor = '#475569';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = '#1e293b';
+              e.currentTarget.style.borderColor = '#334155';
             }}
           >
             ← Back
           </button>
-          <h1 style={{ fontSize: '32px', margin: 0, color: '#1e293b' }}>
+          <h1 style={{ 
+            fontSize: '32px', 
+            margin: 0, 
+            color: '#f1f5f9',
+            fontWeight: '700'
+          }}>
             Application History
           </h1>
         </div>
 
+        {/* Application ID Badge */}
+        <div style={{
+          backgroundColor: '#1e293b',
+          border: '1px solid #334155',
+          borderRadius: '8px',
+          padding: '12px 16px',
+          marginBottom: '24px',
+          display: 'inline-block'
+        }}>
+          <span style={{ color: '#94a3b8', fontSize: '14px' }}>Application ID: </span>
+          <span style={{ color: '#e2e8f0', fontSize: '14px', fontWeight: '600' }}>{id}</span>
+        </div>
+
+        {/* Content */}
         {history.length === 0 ? (
           <div style={{
-            backgroundColor: 'white',
+            backgroundColor: '#1e293b',
             borderRadius: '12px',
-            padding: '40px',
+            padding: '60px 40px',
             textAlign: 'center',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+            boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
+            border: '1px solid #334155'
           }}>
-            <div style={{ fontSize: '48px', marginBottom: '16px' }}>📋</div>
-            <div style={{ fontSize: '18px', color: '#64748b' }}>
-              No history records found for this application
+            <div style={{ fontSize: '64px', marginBottom: '16px' }}>📋</div>
+            <div style={{ 
+              fontSize: '20px', 
+              color: '#94a3b8',
+              fontWeight: '500'
+            }}>
+              No history records found
+            </div>
+            <div style={{ 
+              fontSize: '14px', 
+              color: '#64748b',
+              marginTop: '8px'
+            }}>
+              This application doesn't have any status or stage changes yet
             </div>
           </div>
         ) : (
@@ -172,8 +242,8 @@ export default function ApplicationHistoryPage() {
               left: '31px',
               top: '20px',
               bottom: '20px',
-              width: '2px',
-              backgroundColor: '#e2e8f0'
+              width: '3px',
+              background: 'linear-gradient(180deg, #334155 0%, #1e293b 100%)'
             }} />
 
             {/* History entries */}
@@ -183,12 +253,21 @@ export default function ApplicationHistoryPage() {
                 style={{
                   position: 'relative',
                   marginBottom: index === history.length - 1 ? 0 : '24px',
-                  backgroundColor: 'white',
+                  backgroundColor: '#1e293b',
                   borderRadius: '12px',
                   padding: '24px',
                   paddingLeft: '80px',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-                  border: '1px solid #e2e8f0'
+                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)',
+                  border: '1px solid #334155',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#273548';
+                  e.currentTarget.style.borderColor = '#475569';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#1e293b';
+                  e.currentTarget.style.borderColor = '#334155';
                 }}
               >
                 {/* Timeline dot */}
@@ -196,50 +275,67 @@ export default function ApplicationHistoryPage() {
                   position: 'absolute',
                   left: '24px',
                   top: '32px',
-                  width: '16px',
-                  height: '16px',
+                  width: '18px',
+                  height: '18px',
                   borderRadius: '50%',
                   backgroundColor: '#3b82f6',
-                  border: '3px solid white',
-                  boxShadow: '0 0 0 2px #3b82f6'
+                  border: '4px solid #0f172a',
+                  boxShadow: '0 0 0 3px #3b82f6',
+                  zIndex: 1
                 }} />
 
                 {/* Timestamp */}
                 <div style={{
                   fontSize: '13px',
-                  color: '#64748b',
-                  marginBottom: '12px',
-                  fontWeight: 500
+                  color: '#94a3b8',
+                  marginBottom: '16px',
+                  fontWeight: '600',
+                  letterSpacing: '0.5px'
                 }}>
                   {formatDate(entry.createdAt)}
                 </div>
 
                 {/* Changes */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {entry.oldStatus && entry.newStatus && (
                     <div>
-                      <div style={{ fontSize: '14px', color: '#64748b', marginBottom: '6px' }}>
+                      <div style={{ 
+                        fontSize: '12px', 
+                        color: '#64748b', 
+                        marginBottom: '8px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '1px',
+                        fontWeight: '600'
+                      }}>
                         Status Changed
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                         <span style={{
-                          padding: '4px 12px',
-                          borderRadius: '6px',
+                          padding: '6px 14px',
+                          borderRadius: '8px',
                           fontSize: '14px',
-                          fontWeight: 500,
+                          fontWeight: '600',
                           backgroundColor: `${getStatusColor(entry.oldStatus)}20`,
-                          color: getStatusColor(entry.oldStatus)
+                          color: getStatusColor(entry.oldStatus),
+                          border: `1px solid ${getStatusColor(entry.oldStatus)}40`
                         }}>
                           {entry.oldStatus}
                         </span>
-                        <span style={{ color: '#94a3b8', fontSize: '18px' }}>→</span>
+                        <span style={{ 
+                          color: '#475569', 
+                          fontSize: '20px',
+                          fontWeight: 'bold'
+                        }}>
+                          →
+                        </span>
                         <span style={{
-                          padding: '4px 12px',
-                          borderRadius: '6px',
+                          padding: '6px 14px',
+                          borderRadius: '8px',
                           fontSize: '14px',
-                          fontWeight: 500,
+                          fontWeight: '600',
                           backgroundColor: `${getStatusColor(entry.newStatus)}20`,
-                          color: getStatusColor(entry.newStatus)
+                          color: getStatusColor(entry.newStatus),
+                          border: `1px solid ${getStatusColor(entry.newStatus)}40`
                         }}>
                           {entry.newStatus}
                         </span>
@@ -249,28 +345,43 @@ export default function ApplicationHistoryPage() {
 
                   {entry.oldStage && entry.newStage && (
                     <div>
-                      <div style={{ fontSize: '14px', color: '#64748b', marginBottom: '6px' }}>
+                      <div style={{ 
+                        fontSize: '12px', 
+                        color: '#64748b', 
+                        marginBottom: '8px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '1px',
+                        fontWeight: '600'
+                      }}>
                         Stage Changed
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                         <span style={{
-                          padding: '4px 12px',
-                          borderRadius: '6px',
+                          padding: '6px 14px',
+                          borderRadius: '8px',
                           fontSize: '14px',
-                          fontWeight: 500,
+                          fontWeight: '600',
                           backgroundColor: `${getStageColor(entry.oldStage)}20`,
-                          color: getStageColor(entry.oldStage)
+                          color: getStageColor(entry.oldStage),
+                          border: `1px solid ${getStageColor(entry.oldStage)}40`
                         }}>
                           {entry.oldStage}
                         </span>
-                        <span style={{ color: '#94a3b8', fontSize: '18px' }}>→</span>
+                        <span style={{ 
+                          color: '#475569', 
+                          fontSize: '20px',
+                          fontWeight: 'bold'
+                        }}>
+                          →
+                        </span>
                         <span style={{
-                          padding: '4px 12px',
-                          borderRadius: '6px',
+                          padding: '6px 14px',
+                          borderRadius: '8px',
                           fontSize: '14px',
-                          fontWeight: 500,
+                          fontWeight: '600',
                           backgroundColor: `${getStageColor(entry.newStage)}20`,
-                          color: getStageColor(entry.newStage)
+                          color: getStageColor(entry.newStage),
+                          border: `1px solid ${getStageColor(entry.newStage)}40`
                         }}>
                           {entry.newStage}
                         </span>
@@ -281,15 +392,21 @@ export default function ApplicationHistoryPage() {
 
                 {/* Changed by */}
                 <div style={{
-                  marginTop: '16px',
+                  marginTop: '20px',
                   paddingTop: '16px',
-                  borderTop: '1px solid #f1f5f9',
+                  borderTop: '1px solid #334155',
                   fontSize: '14px',
                   color: '#64748b'
                 }}>
-                  Changed by:{' '}
-                  <span style={{ color: '#1e293b', fontWeight: 500 }}>
-                    {entry.changedBy.name || entry.changedBy.email || 'Unknown User'}
+                  <span style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                    Changed by:{' '}
+                  </span>
+                  <span style={{ 
+                    color: '#e2e8f0', 
+                    fontWeight: '600',
+                    fontSize: '14px'
+                  }}>
+                    {entry.changedBy?.name || entry.changedBy?.email || 'Unknown User'}
                   </span>
                 </div>
               </div>
