@@ -9,12 +9,13 @@ export default function NewHireDashboard() {
   const [tasks, setTasks] = useState<any[]>([]);
   const [documents, setDocuments] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [terminationRequests, setTerminationRequests] = useState<any[]>([]);
   const [employeeInfo, setEmployeeInfo] = useState<any>(null);
   const [employeeId, setEmployeeId] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
   // Hardcoded token - replace with your actual token
-  const HARDCODED_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyaWQiOiI2OTNkZDZkYTY0MzJkMmM3YThmMjAyZjUiLCJyb2xlcyI6WyJkZXBhcnRtZW50IGVtcGxveWVlIl0sImVtcGxveWVlTnVtYmVyIjoiRU1QLTE4OTMiLCJlbWFpbCI6IkVNUDE4OTNAZ21haWwuY29tIiwic3RhdHVzIjoiQUNUSVZFIiwiaWF0IjoxNzY1NjYwNDc0LCJleHAiOjE3NjU3NDY4NzR9.SxnSeU0vX1APOXnM8OpMxCLFGxytEkIEkwNRxWUV-9k";
+  const HARDCODED_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyaWQiOiI2OTNkZDZkYTY0MzJkMmM3YThmMjAyZjUiLCJyb2xlcyI6WyJkZXBhcnRtZW50IGVtcGxveWVlIl0sImVtcGxveWVlTnVtYmVyIjoiRU1QLTE4OTMiLCJlbWFpbCI6IkVNUDE4OTNAZ21haWwuY29tIiwic3RhdHVzIjoiQUNUSVZFIiwiaWF0IjoxNzY1NjgxNDA0LCJleHAiOjE3NjU3Njc4MDR9.IM2ta_Adza2F4zhcZ_FbE094_-OQ9LiWW2JqhQBPClE";
 
   useEffect(() => {
     async function loadDashboard() {
@@ -41,6 +42,7 @@ export default function NewHireDashboard() {
           loadTasks(userId),
           loadDocuments(userId),
           loadNotifications(userId),
+          loadTerminationRequests(userId),
         ]);
 
       } catch (err) {
@@ -88,6 +90,17 @@ export default function NewHireDashboard() {
     } catch (err: any) {
       console.error('❌ Error loading notifications:', err);
       setNotifications([]);
+    }
+  };
+
+  const loadTerminationRequests = async (userId: string) => {
+    try {
+      const response = await axiosInstance.get(`/offboarding/requests?employeeId=${userId}`);
+      const requestData = Array.isArray(response.data) ? response.data : [];
+      setTerminationRequests(requestData);
+    } catch (err: any) {
+      console.error('❌ Error loading termination requests:', err);
+      setTerminationRequests([]);
     }
   };
 
@@ -194,6 +207,56 @@ export default function NewHireDashboard() {
         )}
       </section>
 
+      {/* Termination Requests Section */}
+      <section style={styles.section}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <h2 style={{...styles.sectionTitle, marginBottom: 0, paddingBottom: 0, border: 'none'}}>🚪 My Termination Requests</h2>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              onClick={() => loadTerminationRequests(employeeId)}
+              style={{...styles.submitBtn, backgroundColor: '#3b82f6', padding: '10px 20px'}}
+            >
+              🔄 Refresh
+            </button>
+            <Link href="/offboarding/termination/create" style={{...styles.actionBtn, textDecoration: 'none', display: 'inline-block'}}>
+              ➕ Create Termination Request
+            </Link>
+          </div>
+        </div>
+        {terminationRequests.length === 0 ? (
+          <div style={styles.emptyState}>
+            <p>No termination requests found</p>
+            <Link href="/offboarding/termination/create" style={styles.browseLink}>
+              Create Request →
+            </Link>
+          </div>
+        ) : (
+          <div style={styles.grid}>
+            {terminationRequests.map((request) => (
+              <div key={request._id} style={styles.card}>
+                <div style={styles.cardHeader}>
+                  <span style={styles.cardTitle}>Request #{request._id.slice(-8)}</span>
+                  <span style={{...styles.badge, ...getTerminationStatusColor(request.status)}}>
+                    {request.status}
+                  </span>
+                </div>
+                <div style={styles.cardBody}>
+                  <p><strong>Initiator:</strong> {request.initiator}</p>
+                  <p><strong>Reason:</strong> {request.reason}</p>
+                  {request.terminationDate && (
+                    <p><strong>Termination Date:</strong> {new Date(request.terminationDate).toLocaleDateString()}</p>
+                  )}
+                  <p><strong>Created:</strong> {new Date(request.createdAt).toLocaleDateString()}</p>
+                  {request.hrComments && (
+                    <p><strong>HR Comments:</strong> {request.hrComments}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Onboarding Tasks Section */}
       <section style={styles.section}>
         <h2 style={styles.sectionTitle}>✅ Onboarding Tasks</h2>
@@ -285,6 +348,18 @@ function getStatusColor(status: string) {
     ID: { backgroundColor: '#8b5cf6', color: 'white' },
     CERTIFICATE: { backgroundColor: '#ec4899', color: 'white' },
     CONTRACT: { backgroundColor: '#3b82f6', color: 'white' },
+  };
+  return colors[status] || { backgroundColor: '#6b7280', color: 'white' };
+}
+
+// Helper function for termination status colors
+function getTerminationStatusColor(status: string) {
+  const colors: Record<string, any> = {
+    PENDING: { backgroundColor: '#f59e0b', color: 'white' },
+    UNDER_REVIEW: { backgroundColor: '#3b82f6', color: 'white' },
+    APPROVED: { backgroundColor: '#10b981', color: 'white' },
+    REJECTED: { backgroundColor: '#ef4444', color: 'white' },
+    COMPLETED: { backgroundColor: '#6366f1', color: 'white' },
   };
   return colors[status] || { backgroundColor: '#6b7280', color: 'white' };
 }

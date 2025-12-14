@@ -82,7 +82,6 @@ export default function CreateTerminationRequestPage() {
     const response = await axiosInstance.post("/offboarding/requests", payload);
     
     console.log("✅ Success:", response.data);
-    router.push("/offboarding/termination");
   } catch (err: any) {
     console.error("❌ Full error:", err);
     console.error("❌ Status:", err.response?.status);
