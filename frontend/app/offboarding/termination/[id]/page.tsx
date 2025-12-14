@@ -20,31 +20,12 @@ type TerminationRequest = {
   updatedAt: string;
 };
 
-type ClearanceTask = {
-  taskName: string;
-  assignedTo: string;
-  status: string;
-  dueDate?: string;
-  completedDate?: string;
-  notes?: string;
-};
-
-type ClearanceChecklist = {
-  _id: string;
-  terminationRequestId: string;
-  tasks: ClearanceTask[];
-  overallStatus: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
 export default function TerminationRequestDetailPage() {
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
 
   const [request, setRequest] = useState<TerminationRequest | null>(null);
-  const [checklist, setChecklist] = useState<ClearanceChecklist | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +33,6 @@ export default function TerminationRequestDetailPage() {
   useEffect(() => {
     if (id) {
       loadRequestDetails();
-      loadClearanceChecklist();
     }
   }, [id]);
 
@@ -70,18 +50,6 @@ export default function TerminationRequestDetailPage() {
     }
   };
 
-  const loadClearanceChecklist = async () => {
-    try {
-      const response = await axiosInstance.get<ClearanceChecklist[]>(`/offboarding/checklists?terminationId=${id}`);
-      const checklists = response.data || [];
-      if (checklists.length > 0) {
-        setChecklist(checklists[0]);
-      }
-    } catch (err) {
-      console.error("Failed to load checklist:", err);
-    }
-  };
-
   const updateRequestStatus = async (newStatus: string) => {
     setActionLoading(true);
     try {
@@ -93,60 +61,6 @@ export default function TerminationRequestDetailPage() {
     } finally {
       setActionLoading(false);
     }
-  };
-
-  const createClearanceChecklist = async () => {
-    setActionLoading(true);
-    try {
-      await axiosInstance.post("/offboarding/checklists", {
-        terminationRequestId: id,
-        tasks: [
-          { taskName: "IT Asset Return", assignedTo: "IT Department", status: "pending" },
-          { taskName: "HR Exit Interview", assignedTo: "HR Manager", status: "pending" },
-          { taskName: "Finance Clearance", assignedTo: "Finance Team", status: "pending" },
-          { taskName: "Access Revocation", assignedTo: "System Admin", status: "pending" },
-          { taskName: "Final Payroll Processing", assignedTo: "Payroll Team", status: "pending" }
-        ],
-        overallStatus: "in_progress"
-      });
-      await loadClearanceChecklist();
-      alert("Clearance checklist created successfully!");
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to create checklist");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const updateTaskStatus = async (taskIndex: number, newStatus: string) => {
-    if (!checklist) return;
-
-    setActionLoading(true);
-    try {
-      const updatedTasks = [...checklist.tasks];
-      updatedTasks[taskIndex] = {
-        ...updatedTasks[taskIndex],
-        status: newStatus,
-        completedDate: newStatus === "completed" ? new Date().toISOString() : undefined
-      };
-
-      await axiosInstance.patch(`/offboarding/checklists/${checklist._id}`, {
-        tasks: updatedTasks
-      });
-
-      await loadClearanceChecklist();
-      alert("Task updated successfully!");
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to update task");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const calculateProgress = () => {
-    if (!checklist || !checklist.tasks || checklist.tasks.length === 0) return 0;
-    const completed = checklist.tasks.filter(t => t.status === "completed").length;
-    return Math.round((completed / checklist.tasks.length) * 100);
   };
 
   const getStatusClass = (status: string) => {
@@ -179,8 +93,6 @@ export default function TerminationRequestDetailPage() {
       </div>
     );
   }
-
-  const progress = calculateProgress();
 
   return (
     <div className={styles.wrapper}>
@@ -249,75 +161,6 @@ export default function TerminationRequestDetailPage() {
         </div>
       </div>
 
-      {/* Clearance Progress */}
-      {checklist && (
-        <>
-          <div className={styles.card} style={{ marginBottom: 20 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <h3 style={{ margin: 0 }}>Clearance Progress</h3>
-              <span style={{ fontSize: "24px", fontWeight: "bold", color: "#007bff" }}>{progress}%</span>
-            </div>
-            <div style={{ width: "100%", height: 12, background: "#e0e0e0", borderRadius: 6, overflow: "hidden" }}>
-              <div 
-                style={{ 
-                  height: "100%", 
-                  background: progress === 100 ? "#28a745" : "#007bff",
-                  width: `${progress}%`,
-                  transition: "width 0.3s ease"
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Clearance Tasks */}
-          <div className={styles.card} style={{ marginBottom: 20 }}>
-            <h3 style={{ marginTop: 0 }}>Clearance Checklist</h3>
-            <div style={{ display: "grid", gap: 16 }}>
-              {checklist.tasks.map((task, index) => (
-                <div key={index} style={{ padding: 16, background: "#f9f9f9", borderRadius: 8, border: "1px solid #e0e0e0" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", marginBottom: 8 }}>
-                    <div style={{ flex: 1 }}>
-                      <h4 style={{ margin: 0, marginBottom: 4 }}>{task.taskName}</h4>
-                      <p style={{ margin: 0, color: "#666", fontSize: "14px" }}>Assignee: {task.assignedTo}</p>
-                      {task.completedDate && (
-                        <p style={{ margin: 0, color: "#28a745", fontSize: "14px", marginTop: 4 }}>
-                          Completed: {new Date(task.completedDate).toLocaleDateString()}
-                        </p>
-                      )}
-                    </div>
-                    <span className={`${styles.statusBadge} ${getStatusClass(task.status)}`}>
-                      {task.status}
-                    </span>
-                  </div>
-                  {task.status !== "completed" && (
-                    <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-                      {task.status === "pending" && (
-                        <button
-                          onClick={() => updateTaskStatus(index, "in_progress")}
-                          disabled={actionLoading}
-                          className={styles.updateButton}
-                          style={{ background: "#007bff" }}
-                        >
-                          Start Task
-                        </button>
-                      )}
-                      <button
-                        onClick={() => updateTaskStatus(index, "completed")}
-                        disabled={actionLoading}
-                        className={styles.updateButton}
-                        style={{ background: "#28a745" }}
-                      >
-                        Mark Complete
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
       {/* Status Actions */}
       <div className={styles.card}>
         <h3 style={{ marginTop: 0 }}>Actions</h3>
@@ -362,17 +205,7 @@ export default function TerminationRequestDetailPage() {
               </button>
             </>
           )}
-          {request.status === "approved" && !checklist && (
-            <button
-              onClick={createClearanceChecklist}
-              disabled={actionLoading}
-              className={styles.updateButton}
-              style={{ background: "#6f42c1" }}
-            >
-              Generate Clearance Checklist
-            </button>
-          )}
-          {checklist && progress === 100 && request.status !== "completed" && (
+          {request.status === "approved" && (
             <button
               onClick={() => updateRequestStatus("completed")}
               disabled={actionLoading}

@@ -4,30 +4,25 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axiosInstance from "@/app/utils/axiosInstance";
-import styles from "@/app/offboarding/termination/page.module.css";
 
 type TerminationRequest = {
   _id: string;
   employeeId: string;
-  terminationType: string;
   status: string;
+  reason: string;
 };
 
-type Task = {
-  taskName: string;
-  assignedTo: string;
-  status: string;
-  dueDate?: string;
-  notes?: string;
+type ChecklistItem = {
+  department: string;
+  status: "pending" | "approved" | "rejected";  // ← lowercase
+  comments: string;
 };
 
-const DEFAULT_TASKS: Task[] = [
-  { taskName: "IT Asset Return", assignedTo: "IT Department", status: "pending" },
-  { taskName: "HR Exit Interview", assignedTo: "HR Manager", status: "pending" },
-  { taskName: "Finance Clearance", assignedTo: "Finance Team", status: "pending" },
-  { taskName: "Access Revocation", assignedTo: "System Admin", status: "pending" },
-  { taskName: "Final Payroll Processing", assignedTo: "Payroll Team", status: "pending" }
-];
+type EquipmentItem = {
+  name: string;
+  returned: boolean;
+  condition: string;
+};
 
 export default function CreateChecklistPage() {
   const router = useRouter();
@@ -36,11 +31,21 @@ export default function CreateChecklistPage() {
   const [terminationRequests, setTerminationRequests] = useState<TerminationRequest[]>([]);
   
   const [formData, setFormData] = useState({
-    terminationRequestId: "",
-    overallStatus: "pending"
+    terminationId: "",
+    cardReturned: false
   });
 
-  const [tasks, setTasks] = useState<Task[]>(DEFAULT_TASKS);
+  const [items, setItems] = useState<ChecklistItem[]>([
+    { department: "IT", status: "pending", comments: "Return laptop, access cards, and all IT equipment" },
+    { department: "HR", status: "pending", comments: "Complete exit interview and submit required documents" },
+    { department: "Finance", status: "pending", comments: "Clear all outstanding expenses and return company credit card" },
+    { department: "Facilities", status: "pending", comments: "Return office keys, parking pass, and clear workspace" }
+  ]);
+
+  const [equipmentList, setEquipmentList] = useState<EquipmentItem[]>([
+    { name: "Laptop", returned: false, condition: "" },
+    { name: "Access Card", returned: false, condition: "" }
+  ]);
 
   useEffect(() => {
     loadTerminationRequests();
@@ -49,9 +54,8 @@ export default function CreateChecklistPage() {
   const loadTerminationRequests = async () => {
     try {
       const response = await axiosInstance.get("/offboarding/requests");
-      // Filter for approved requests that might not have checklists yet
       const approved = (response.data || []).filter(
-        (req: TerminationRequest) => req.status === "approved" || req.status === "in_review"
+        (req: TerminationRequest) => req.status === "APPROVED" || req.status === "approved"
       );
       setTerminationRequests(approved);
     } catch (err) {
@@ -59,37 +63,52 @@ export default function CreateChecklistPage() {
     }
   };
 
-  const handleAddTask = () => {
-    setTasks([...tasks, { taskName: "", assignedTo: "", status: "pending", notes: "" }]);
+  const handleAddItem = () => {
+    setItems([...items, { department: "", status: "pending", comments: "" }]);  // ← lowercase
   };
 
-  const handleRemoveTask = (index: number) => {
-    setTasks(tasks.filter((_, i) => i !== index));
+  const handleRemoveItem = (index: number) => {
+    setItems(items.filter((_, i) => i !== index));
   };
 
-  const handleTaskChange = (index: number, field: keyof Task, value: string) => {
-    const updatedTasks = [...tasks];
-    updatedTasks[index] = { ...updatedTasks[index], [field]: value };
-    setTasks(updatedTasks);
+  const handleItemChange = (index: number, field: keyof ChecklistItem, value: any) => {
+    const updatedItems = [...items];
+    updatedItems[index] = { ...updatedItems[index], [field]: value };
+    setItems(updatedItems);
+  };
+
+  const handleAddEquipment = () => {
+    setEquipmentList([...equipmentList, { name: "", returned: false, condition: "" }]);
+  };
+
+  const handleRemoveEquipment = (index: number) => {
+    setEquipmentList(equipmentList.filter((_, i) => i !== index));
+  };
+
+  const handleEquipmentChange = (index: number, field: keyof EquipmentItem, value: any) => {
+    const updatedEquipment = [...equipmentList];
+    updatedEquipment[index] = { ...updatedEquipment[index], [field]: value };
+    setEquipmentList(updatedEquipment);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.terminationRequestId) {
+    if (!formData.terminationId) {
       setError("Please select a termination request");
       return;
     }
 
-    if (tasks.length === 0) {
-      setError("Please add at least one task");
-      return;
+    for (const item of items) {
+      if (!item.department) {
+        setError("All checklist items must have a department");
+        return;
+      }
     }
 
-    // Validate tasks
-    for (const task of tasks) {
-      if (!task.taskName || !task.assignedTo) {
-        setError("All tasks must have a name and assignee");
+    for (const equipment of equipmentList) {
+      if (!equipment.name) {
+        setError("All equipment items must have a name");
         return;
       }
     }
@@ -98,262 +117,585 @@ export default function CreateChecklistPage() {
     setError(null);
 
     try {
-      await axiosInstance.post("/offboarding/checklists", {
-        terminationRequestId: formData.terminationRequestId,
-        tasks: tasks,
-        overallStatus: formData.overallStatus
-      });
+      const payload = {
+        terminationId: formData.terminationId,
+        items: items,
+        equipmentList: equipmentList,
+        cardReturned: formData.cardReturned
+      };
 
+      console.log('Creating checklist with payload:', JSON.stringify(payload, null, 2));
+
+      await axiosInstance.post("/offboarding/checklists", payload);
+
+      alert('Clearance checklist created successfully!');
       router.push("/offboarding/checklists");
     } catch (err: any) {
+      console.error('Error creating checklist:', err);
       setError(err.response?.data?.message || "Failed to create checklist");
-      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className={styles.wrapper}>
-      <div style={{ marginBottom: 20 }}>
-        <button
-          onClick={() => router.back()}
-          style={{ 
-            background: "transparent", 
-            border: "1px solid #e2e8f0", 
-            padding: "8px 16px", 
-            cursor: "pointer", 
-            borderRadius: "6px" 
-          }}
-        >
-          ← Back
-        </button>
-      </div>
-
-      <h1 className={styles.pageTitle}>Create Clearance Checklist</h1>
-
-      <div className={styles.formContainer}>
-        <div style={{ marginBottom: 24 }}>
-          {/* Termination Request Selection */}
-          <div className={styles.formGroup}>
-            <label className={styles.label}>
-              Termination Request <span style={{ color: "red" }}>*</span>
-            </label>
-            <select
-              value={formData.terminationRequestId}
-              onChange={(e) => setFormData({ ...formData, terminationRequestId: e.target.value })}
-              className={styles.select}
-              required
-            >
-              <option value="">Select termination request</option>
-              {terminationRequests.map((req) => (
-                <option key={req._id} value={req._id}>
-                  {req.employeeId} - {req.terminationType} ({req.status})
-                </option>
-              ))}
-            </select>
-            {terminationRequests.length === 0 && (
-              <small style={{ color: "#64748b", display: "block", marginTop: 4 }}>
-                No approved termination requests available. Create one first.
-              </small>
-            )}
-          </div>
-
-          {/* Overall Status */}
-          <div className={styles.formGroup}>
-            <label className={styles.label}>
-              Overall Status <span style={{ color: "red" }}>*</span>
-            </label>
-            <select
-              value={formData.overallStatus}
-              onChange={(e) => setFormData({ ...formData, overallStatus: e.target.value })}
-              className={styles.select}
-              required
-            >
-              <option value="pending">Pending</option>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-            </select>
-          </div>
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
+      padding: '2rem',
+      fontFamily: 'system-ui, -apple-system, sans-serif'
+    }}>
+      <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
+        
+        {/* Header */}
+        <div style={{ marginBottom: '2rem' }}>
+          <button
+            onClick={() => router.back()}
+            style={{
+              background: 'rgba(148, 163, 184, 0.1)',
+              border: '1px solid rgba(148, 163, 184, 0.3)',
+              color: '#e2e8f0',
+              padding: '0.75rem 1.5rem',
+              cursor: 'pointer',
+              borderRadius: '0.5rem',
+              fontSize: '0.875rem',
+              fontWeight: '500',
+              transition: 'all 0.2s',
+              backdropFilter: 'blur(10px)'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(148, 163, 184, 0.2)'}
+            onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(148, 163, 184, 0.1)'}
+          >
+            ← Back to Checklists
+          </button>
         </div>
 
-        {/* Tasks Section */}
-        <div style={{ marginBottom: 24 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Clearance Tasks</h3>
-            <button
-              type="button"
-              onClick={handleAddTask}
-              className={styles.updateButton}
-              style={{ background: "#16a34a" }}
-            >
-              + Add Task
-            </button>
-          </div>
+        <h1 style={{
+          fontSize: '2.5rem',
+          fontWeight: '700',
+          background: 'linear-gradient(90deg, #60a5fa, #a78bfa, #ec4899)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          marginBottom: '2.5rem'
+        }}>
+          Create Clearance Checklist
+        </h1>
 
-          <div style={{ display: "grid", gap: 16 }}>
-            {tasks.map((task, index) => (
-              <div 
-                key={index} 
-                style={{ 
-                  padding: 16, 
-                  background: "#f8fafc", 
-                  borderRadius: 8, 
-                  border: "1px solid #e2e8f0" 
+        <form onSubmit={handleSubmit}>
+          
+          {/* Basic Information Card */}
+          <div style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            backdropFilter: 'blur(20px)',
+            borderRadius: '1rem',
+            padding: '1.5rem',
+            border: '1px solid rgba(148, 163, 184, 0.2)',
+            marginBottom: '1.5rem',
+            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)'
+          }}>
+            <h2 style={{
+              fontSize: '1.25rem',
+              fontWeight: '600',
+              color: '#f1f5f9',
+              marginBottom: '1.5rem',
+              paddingBottom: '0.75rem',
+              borderBottom: '1px solid rgba(148, 163, 184, 0.2)'
+            }}>
+              📋 Basic Information
+            </h2>
+
+            <div style={{ marginBottom: '1.5rem' }}>
+              <label style={{
+                display: 'block',
+                fontSize: '0.875rem',
+                fontWeight: '600',
+                color: '#cbd5e1',
+                marginBottom: '0.5rem'
+              }}>
+                Termination Request <span style={{ color: '#f87171' }}>*</span>
+              </label>
+              <select
+                value={formData.terminationId}
+                onChange={(e) => setFormData({ ...formData, terminationId: e.target.value })}
+                required
+                style={{
+                  width: '100%',
+                  padding: '0.75rem',
+                  background: 'rgba(15, 23, 42, 0.5)',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                  borderRadius: '0.5rem',
+                  color: '#e2e8f0',
+                  fontSize: '0.875rem',
+                  cursor: 'pointer',
+                  outline: 'none'
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <h4 style={{ margin: 0, fontSize: 16 }}>Task {index + 1}</h4>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveTask(index)}
-                    style={{
-                      background: "#ef4444",
-                      color: "white",
-                      border: "none",
-                      padding: "6px 12px",
-                      borderRadius: 4,
-                      cursor: "pointer",
-                      fontSize: 13
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
+                <option value="">Select approved termination request</option>
+                {terminationRequests.map((req) => (
+                  <option key={req._id} value={req._id}>
+                    Employee: {req.employeeId} | Status: {req.status}
+                  </option>
+                ))}
+              </select>
+              {terminationRequests.length === 0 && (
+                <small style={{ color: '#94a3b8', display: 'block', marginTop: '0.5rem' }}>
+                  ⚠️ No approved termination requests found
+                </small>
+              )}
+            </div>
 
-                <div style={{ display: "grid", gap: 12 }}>
-                  <div>
-                    <label style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                      Task Name <span style={{ color: "red" }}>*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={task.taskName}
-                      onChange={(e) => handleTaskChange(index, "taskName", e.target.value)}
-                      placeholder="e.g., IT Asset Return"
-                      className={styles.input}
-                      required
-                    />
+            <label style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              cursor: 'pointer',
+              padding: '1rem',
+              background: 'rgba(15, 23, 42, 0.3)',
+              borderRadius: '0.5rem',
+              border: '1px solid rgba(148, 163, 184, 0.2)'
+            }}>
+              <input
+                type="checkbox"
+                checked={formData.cardReturned}
+                onChange={(e) => setFormData({ ...formData, cardReturned: e.target.checked })}
+                style={{
+                  width: '1.25rem',
+                  height: '1.25rem',
+                  cursor: 'pointer',
+                  accentColor: '#3b82f6'
+                }}
+              />
+              <span style={{ fontSize: '0.875rem', color: '#e2e8f0', fontWeight: '500' }}>
+                🎫 Access Card Returned
+              </span>
+            </label>
+          </div>
+
+          {/* Department Clearance Items */}
+          <div style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            backdropFilter: 'blur(20px)',
+            borderRadius: '1rem',
+            padding: '1.5rem',
+            border: '1px solid rgba(148, 163, 184, 0.2)',
+            marginBottom: '1.5rem',
+            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)'
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '1.5rem',
+              paddingBottom: '0.75rem',
+              borderBottom: '1px solid rgba(148, 163, 184, 0.2)'
+            }}>
+              <h2 style={{
+                fontSize: '1.25rem',
+                fontWeight: '600',
+                color: '#f1f5f9',
+                margin: 0
+              }}>
+                🏢 Department Clearances
+              </h2>
+              <button
+                type="button"
+                onClick={handleAddItem}
+                style={{
+                  background: 'linear-gradient(135deg, #10b981, #059669)',
+                  color: 'white',
+                  border: 'none',
+                  padding: '0.625rem 1.25rem',
+                  borderRadius: '0.5rem',
+                  cursor: 'pointer',
+                  fontSize: '0.875rem',
+                  fontWeight: '600',
+                  transition: 'transform 0.2s',
+                  boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+              >
+                + Add Department
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gap: '1rem' }}>
+              {items.map((item, index) => (
+                <div key={index} style={{
+                  padding: '1.25rem',
+                  background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.05), rgba(147, 51, 234, 0.05))',
+                  borderRadius: '0.75rem',
+                  border: '1px solid rgba(96, 165, 250, 0.2)'
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '1rem'
+                  }}>
+                    <h3 style={{
+                      margin: 0,
+                      fontSize: '1rem',
+                      fontWeight: '600',
+                      color: '#93c5fd'
+                    }}>
+                      Department {index + 1}
+                    </h3>
+                    {items.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(index)}
+                        style={{
+                          background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                          color: 'white',
+                          border: 'none',
+                          padding: '0.5rem 1rem',
+                          borderRadius: '0.375rem',
+                          cursor: 'pointer',
+                          fontSize: '0.8125rem',
+                          fontWeight: '500'
+                        }}
+                      >
+                        Remove
+                      </button>
+                    )}
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                  <div style={{ display: 'grid', gap: '1rem' }}>
                     <div>
-                      <label style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                        Assigned To <span style={{ color: "red" }}>*</span>
+                      <label style={{
+                        display: 'block',
+                        fontSize: '0.875rem',
+                        fontWeight: '600',
+                        color: '#cbd5e1',
+                        marginBottom: '0.5rem'
+                      }}>
+                        Department Name <span style={{ color: '#f87171' }}>*</span>
                       </label>
                       <input
                         type="text"
-                        value={task.assignedTo}
-                        onChange={(e) => handleTaskChange(index, "assignedTo", e.target.value)}
-                        placeholder="e.g., IT Department"
-                        className={styles.input}
+                        value={item.department}
+                        onChange={(e) => handleItemChange(index, "department", e.target.value)}
+                        placeholder="e.g., IT, HR, Finance, Facilities"
                         required
+                        style={{
+                          width: '100%',
+                          padding: '0.75rem',
+                          background: 'rgba(15, 23, 42, 0.5)',
+                          border: '1px solid rgba(148, 163, 184, 0.3)',
+                          borderRadius: '0.5rem',
+                          color: '#e2e8f0',
+                          fontSize: '0.875rem',
+                          outline: 'none'
+                        }}
                       />
                     </div>
 
-                    <div>
-                      <label style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                        Due Date <span style={{ color: "#999" }}>(Optional)</span>
-                      </label>
-                      <input
-                        type="date"
-                        value={task.dueDate || ""}
-                        onChange={(e) => handleTaskChange(index, "dueDate", e.target.value)}
-                        className={styles.input}
-                      />
-                    </div>
-                  </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '1rem' }}>
+                      <div>
+                        <label style={{
+                          display: 'block',
+                          fontSize: '0.875rem',
+                          fontWeight: '600',
+                          color: '#cbd5e1',
+                          marginBottom: '0.5rem'
+                        }}>
+                          Status
+                        </label>
+                        <select
+                          value={item.status}
+                          onChange={(e) => handleItemChange(index, "status", e.target.value as any)}
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem',
+                            background: 'rgba(15, 23, 42, 0.5)',
+                            border: '1px solid rgba(148, 163, 184, 0.3)',
+                            borderRadius: '0.5rem',
+                            color: '#e2e8f0',
+                            fontSize: '0.875rem',
+                            cursor: 'pointer',
+                            outline: 'none'
+                          }}
+                        >
+                          <option value="pending">⏳ Pending</option>
+                          <option value="approved">✅ Approved</option>
+                          <option value="rejected">❌ Rejected</option>
+                        </select>
+                      </div>
 
-                  <div>
-                    <label style={{ display: "block", fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
-                      Notes <span style={{ color: "#999" }}>(Optional)</span>
-                    </label>
-                    <textarea
-                      value={task.notes || ""}
-                      onChange={(e) => handleTaskChange(index, "notes", e.target.value)}
-                      placeholder="Additional instructions or notes"
-                      className={styles.textarea}
-                      rows={2}
-                    />
+                      <div>
+                        <label style={{
+                          display: 'block',
+                          fontSize: '0.875rem',
+                          fontWeight: '600',
+                          color: '#cbd5e1',
+                          marginBottom: '0.5rem'
+                        }}>
+                          Comments
+                        </label>
+                        <input
+                          type="text"
+                          value={item.comments}
+                          onChange={(e) => handleItemChange(index, "comments", e.target.value)}
+                          placeholder="Requirements and instructions"
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem',
+                            background: 'rgba(15, 23, 42, 0.5)',
+                            border: '1px solid rgba(148, 163, 184, 0.3)',
+                            borderRadius: '0.5rem',
+                            color: '#e2e8f0',
+                            fontSize: '0.875rem',
+                            outline: 'none'
+                          }}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-
-            {tasks.length === 0 && (
-              <div style={{ 
-                padding: 32, 
-                textAlign: "center", 
-                background: "#f8fafc", 
-                borderRadius: 8,
-                border: "2px dashed #e2e8f0"
-              }}>
-                <p style={{ color: "#64748b", marginBottom: 12 }}>No tasks added yet</p>
-                <button
-                  type="button"
-                  onClick={handleAddTask}
-                  className={styles.updateButton}
-                >
-                  Add Your First Task
-                </button>
-              </div>
-            )}
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Error Message */}
-        {error && (
-          <div style={{ 
-            padding: 12, 
-            background: "#fee2e2", 
-            border: "1px solid #fecaca", 
-            borderRadius: 6,
-            color: "#dc2626",
-            marginBottom: 20
+          {/* Equipment List */}
+          <div style={{
+            background: 'rgba(30, 41, 59, 0.5)',
+            backdropFilter: 'blur(20px)',
+            borderRadius: '1rem',
+            padding: '1.5rem',
+            border: '1px solid rgba(148, 163, 184, 0.2)',
+            marginBottom: '1.5rem',
+            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)'
           }}>
-            {error}
-          </div>
-        )}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '1.5rem',
+              paddingBottom: '0.75rem',
+              borderBottom: '1px solid rgba(148, 163, 184, 0.2)'
+            }}>
+              <h2 style={{
+                fontSize: '1.25rem',
+                fontWeight: '600',
+                color: '#f1f5f9',
+                margin: 0
+              }}>
+                💼 Equipment to Return
+              </h2>
+              <button
+                type="button"
+                onClick={handleAddEquipment}
+                style={{
+                  background: 'linear-gradient(135deg, #10b981, #059669)',
+                  color: 'white',
+                  border: 'none',
+                  padding: '0.625rem 1.25rem',
+                  borderRadius: '0.5rem',
+                  cursor: 'pointer',
+                  fontSize: '0.875rem',
+                  fontWeight: '600',
+                  transition: 'transform 0.2s',
+                  boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+              >
+                + Add Equipment
+              </button>
+            </div>
 
-        {/* Action Buttons */}
-        <div style={{ display: "flex", gap: 12 }}>
-          <button
-            onClick={handleSubmit}
-            disabled={loading}
-            className={styles.submitButton}
-            style={{
-              flex: 1,
-              padding: 12,
-              background: loading ? "#94a3b8" : "#3b82f6",
-              color: "white",
-              border: "none",
-              borderRadius: 6,
-              cursor: loading ? "not-allowed" : "pointer",
-              fontSize: 16,
-              fontWeight: 600
-            }}
-          >
-            {loading ? "Creating..." : "Create Checklist"}
-          </button>
-          <button
-            type="button"
-            onClick={() => router.back()}
-            disabled={loading}
-            style={{
-              flex: 1,
-              padding: 12,
-              background: "#f0f0f0",
-              color: "#333",
-              border: "1px solid #e2e8f0",
-              borderRadius: 6,
-              cursor: loading ? "not-allowed" : "pointer",
-              fontSize: 16,
-              fontWeight: 600
-            }}
-          >
-            Cancel
-          </button>
-        </div>
+            <div style={{ display: 'grid', gap: '1rem' }}>
+              {equipmentList.map((equipment, index) => (
+                <div key={index} style={{
+                  padding: '1.25rem',
+                  background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.05), rgba(168, 85, 247, 0.05))',
+                  borderRadius: '0.75rem',
+                  border: '1px solid rgba(236, 72, 153, 0.2)'
+                }}>
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '1rem'
+                  }}>
+                    <h3 style={{
+                      margin: 0,
+                      fontSize: '1rem',
+                      fontWeight: '600',
+                      color: '#f9a8d4'
+                    }}>
+                      Equipment {index + 1}
+                    </h3>
+                    {equipmentList.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveEquipment(index)}
+                        style={{
+                          background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                          color: 'white',
+                          border: 'none',
+                          padding: '0.5rem 1rem',
+                          borderRadius: '0.375rem',
+                          cursor: 'pointer',
+                          fontSize: '0.8125rem',
+                          fontWeight: '500'
+                        }}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 200px', gap: '1rem', alignItems: 'end' }}>
+                    <div>
+                      <label style={{
+                        display: 'block',
+                        fontSize: '0.875rem',
+                        fontWeight: '600',
+                        color: '#cbd5e1',
+                        marginBottom: '0.5rem'
+                      }}>
+                        Equipment Name <span style={{ color: '#f87171' }}>*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={equipment.name}
+                        onChange={(e) => handleEquipmentChange(index, "name", e.target.value)}
+                        placeholder="e.g., Laptop, Access Card, Phone"
+                        required
+                        style={{
+                          width: '100%',
+                          padding: '0.75rem',
+                          background: 'rgba(15, 23, 42, 0.5)',
+                          border: '1px solid rgba(148, 163, 184, 0.3)',
+                          borderRadius: '0.5rem',
+                          color: '#e2e8f0',
+                          fontSize: '0.875rem',
+                          outline: 'none'
+                        }}
+                      />
+                    </div>
+
+                    <label style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      cursor: 'pointer',
+                      padding: '0.75rem',
+                      background: 'rgba(15, 23, 42, 0.3)',
+                      borderRadius: '0.5rem',
+                      border: '1px solid rgba(148, 163, 184, 0.2)'
+                    }}>
+                      <span style={{ fontSize: '0.75rem', color: '#cbd5e1' }}>Returned</span>
+                      <input
+                        type="checkbox"
+                        checked={equipment.returned}
+                        onChange={(e) => handleEquipmentChange(index, "returned", e.target.checked)}
+                        style={{
+                          width: '1.5rem',
+                          height: '1.5rem',
+                          cursor: 'pointer',
+                          accentColor: '#10b981'
+                        }}
+                      />
+                    </label>
+
+                    <div>
+                      <label style={{
+                        display: 'block',
+                        fontSize: '0.875rem',
+                        fontWeight: '600',
+                        color: '#cbd5e1',
+                        marginBottom: '0.5rem'
+                      }}>
+                        Condition
+                      </label>
+                      <input
+                        type="text"
+                        value={equipment.condition}
+                        onChange={(e) => handleEquipmentChange(index, "condition", e.target.value)}
+                        placeholder="Good, Fair, Damaged"
+                        style={{
+                          width: '100%',
+                          padding: '0.75rem',
+                          background: 'rgba(15, 23, 42, 0.5)',
+                          border: '1px solid rgba(148, 163, 184, 0.3)',
+                          borderRadius: '0.5rem',
+                          color: '#e2e8f0',
+                          fontSize: '0.875rem',
+                          outline: 'none'
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div style={{
+              padding: '1rem',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              borderRadius: '0.5rem',
+              color: '#fca5a5',
+              marginBottom: '1.5rem',
+              fontSize: '0.875rem'
+            }}>
+              ⚠️ {error}
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div style={{ display: 'flex', gap: '1rem' }}>
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                flex: 1,
+                padding: '1rem',
+                background: loading ? 'rgba(148, 163, 184, 0.3)' : 'linear-gradient(135deg, #3b82f6, #2563eb)',
+                color: 'white',
+                border: 'none',
+                borderRadius: '0.75rem',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                fontSize: '1rem',
+                fontWeight: '600',
+                transition: 'all 0.2s',
+                boxShadow: loading ? 'none' : '0 4px 20px rgba(59, 130, 246, 0.4)'
+              }}
+              onMouseEnter={(e) => !loading && (e.currentTarget.style.transform = 'translateY(-2px)')}
+              onMouseLeave={(e) => !loading && (e.currentTarget.style.transform = 'translateY(0)')}
+            >
+              {loading ? '⏳ Creating...' : '✅ Create Checklist'}
+            </button>
+            <button
+              type="button"
+              onClick={() => router.back()}
+              disabled={loading}
+              style={{
+                flex: 1,
+                padding: '1rem',
+                background: 'rgba(148, 163, 184, 0.1)',
+                color: '#e2e8f0',
+                border: '1px solid rgba(148, 163, 184, 0.3)',
+                borderRadius: '0.75rem',
+                cursor: loading ? 'not-allowed' : 'pointer',
+                fontSize: '1rem',
+                fontWeight: '600',
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={(e) => !loading && (e.currentTarget.style.background = 'rgba(148, 163, 184, 0.2)')}
+              onMouseLeave={(e) => !loading && (e.currentTarget.style.background = 'rgba(148, 163, 184, 0.1)')}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

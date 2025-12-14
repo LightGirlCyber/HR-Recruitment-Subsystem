@@ -32,87 +32,92 @@ export default function CreateTerminationRequestPage() {
   });
 
   const handleChange = (field: keyof FormData, value: string) => {
+  // For ID fields, trim immediately
+  if (field === 'employeeId' || field === 'contractId') {
+    setFormData(prev => ({ ...prev, [field]: value.trim() }));
+  } else {
     setFormData(prev => ({ ...prev, [field]: value }));
-    setError(null);
-  };
+  }
+  setError(null);
+};
 
   const handleSubmit = async () => {
-    // Validation
-    if (!formData.employeeId) {
-      setError("Employee ID is required");
-      return;
-    }
-    if (!formData.initiator) {
-      setError("Initiator is required");
-      return;
-    }
-    if (!formData.reason) {
-      setError("Reason is required");
-      return;
-    }
-    if (!formData.contractId) {
-      setError("Contract ID is required");
-      return;
-    }
+  // Validation
+  if (!formData.employeeId.trim()) {  // ← Add .trim() here
+    setError("Employee ID is required");
+    return;
+  }
+  if (!formData.initiator) {
+    setError("Initiator is required");
+    return;
+  }
+  if (!formData.reason.trim()) {  // ← Add .trim() here
+    setError("Reason is required");
+    return;
+  }
+  if (!formData.contractId.trim()) {  // ← Add .trim() here
+    setError("Contract ID is required");
+    return;
+  }
 
-    setLoading(true);
-    setError(null);
+  setLoading(true);
+  setError(null);
 
-    try {
-      const payload = {
-        employeeId: formData.employeeId,
-        initiator: formData.initiator,
-        reason: formData.reason,
-        employeeComments: formData.employeeComments || undefined,
-        hrComments: formData.hrComments || undefined,
-        terminationDate: formData.terminationDate || undefined,
-        contractId: formData.contractId,
-        status: "pending"
-      };
+  try {
+    const payload = {
+      employeeId: formData.employeeId.trim(),  // ← Add .trim() here
+      initiator: formData.initiator,
+      reason: formData.reason.trim(),  // ← Add .trim() here
+      employeeComments: formData.employeeComments.trim() || undefined,  // ← Add .trim() here
+      hrComments: formData.hrComments.trim() || undefined,  // ← Add .trim() here
+      terminationDate: formData.terminationDate || undefined,
+      contractId: formData.contractId.trim(),  // ← Add .trim() here
+      status: "pending"
+    };
 
-      console.log("📤 Sending payload:");
-      console.table(payload);
-      console.log(JSON.stringify(payload, null, 2));
+    console.log("📤 Sending payload:");
+    console.table(payload);
+    console.log(JSON.stringify(payload, null, 2));
 
-      const response = await axiosInstance.post("/offboarding/requests", payload);
+    const response = await axiosInstance.post("/offboarding/requests", payload);
+    
+    console.log("✅ Success:", response.data);
+    router.push("/offboarding/termination");
+  } catch (err: any) {
+    console.error("❌ Full error:", err);
+    console.error("❌ Status:", err.response?.status);
+    console.log("❌ Error data:");
+    console.table(err.response?.data);
+    console.log(JSON.stringify(err.response?.data, null, 2));
+    
+    // Extract detailed error message
+    let errorMsg = "Failed to create termination request";
+    
+    if (err.response?.data) {
+      const data = err.response.data;
       
-      console.log("✅ Success:", response.data);
-      router.push("/offboarding/termination");
-    } catch (err: any) {
-      console.error("❌ Full error:", err);
-      console.error("❌ Status:", err.response?.status);
-      console.log("❌ Error data:");
-      console.table(err.response?.data);
-      console.log(JSON.stringify(err.response?.data, null, 2));
-      
-      // Extract detailed error message
-      let errorMsg = "Failed to create termination request";
-      
-      if (err.response?.data) {
-        const data = err.response.data;
-        
-        // Handle validation errors (array of messages)
-        if (Array.isArray(data.message)) {
-          errorMsg = "Validation errors:\n" + data.message.map((msg: string, i: number) => `${i + 1}. ${msg}`).join("\n");
-        } 
-        // Handle single error message
-        else if (data.message) {
-          errorMsg = data.message;
-        }
-        // Handle error property
-        else if (data.error) {
-          errorMsg = `Error: ${data.error}`;
-        }
+      // Handle validation errors (array of messages)
+      if (Array.isArray(data.message)) {
+        errorMsg = "Validation errors:\n" + data.message.map((msg: string, i: number) => `${i + 1}. ${msg}`).join("\n");
+      } 
+      // Handle single error message
+      else if (data.message) {
+        errorMsg = data.message;
       }
-      
-      console.error("❌ Final error message:", errorMsg);
-      
-      // Show in UI with line breaks
-      setError(errorMsg);
-    } finally {
-      setLoading(false);
+      // Handle error property
+      else if (data.error) {
+        errorMsg = `Error: ${data.error}`;
+      }
     }
-  };
+    
+    console.error("❌ Final error message:", errorMsg);
+    
+    // Show in UI with line breaks
+    setError(errorMsg);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <div className={styles.wrapper}>
