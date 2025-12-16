@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import styles from "./SearchForm.module.css";
+import styles from "@/component/SearchForm.module.css"; // Updated to use shared SearchForm styles
 
 interface SearchFormInterviewProps {
   onSearch: (id: string, type: 'interview') => void;

@@ -476,18 +476,18 @@ export class OffboardingService {
     // Find the approved exit benefits template from payroll configuration
     const approvedExitBenefitTemplate = await this.exitBenefitsConfigModel.findOne({ status: ConfigStatus.APPROVED }).exec();
 
-    if (!approvedExitBenefitTemplate) throw new NotFoundException('cannot find benefit template') ;
+   
+ if (!approvedExitBenefitTemplate) throw new NotFoundException('cannot find benefit template') ;
         
       // Create the employee-specific exit benefits record in payroll execution
       const exitBenefitsRecord = new this.exitBenefitsModel({
       employeeId: updatedTerminationRequest.employeeId,
       benefitId: approvedExitBenefitTemplate._id,
-      terminationId: updatedTerminationRequest._id,  // ← This is required
-      givenAmount: approvedExitBenefitTemplate.amount || 0,  // ← Now this field exists
+      terminationId: updatedTerminationRequest._id,  
+      givenAmount: approvedExitBenefitTemplate.amount || 0,  
       status: BenefitStatus.PENDING,
       createdAt: new Date(),
     });
-
       await exitBenefitsRecord.save();
       
       const payrollManagers = await this.employeeRoleService.getEmployeesByRole(SystemRole.PAYROLL_MANAGER);
@@ -518,6 +518,23 @@ async getAllTerminationRequests(employeeId?: string): Promise<TerminationRequest
     const filter = employeeId ? { employeeId } : {};
     return this.terminationRequestModel.find(filter).exec();
   }
+
+ async getTerminationRequestByEmployeeId(
+    employeeId: string,
+  ): Promise<TerminationRequestDocument> {
+    const terminationRequest = await this.terminationRequestModel
+      .findOne({ employeeId })
+      .exec();
+
+    if (!terminationRequest) {
+      throw new NotFoundException(
+        'Termination request not found for this employee',
+      );
+    }
+
+    return terminationRequest;
+  }
+
 
   async getTerminationRequest(id: string): Promise<TerminationRequestDocument> {
     const terminationRequest = await this.terminationRequestModel.findById(id).exec();

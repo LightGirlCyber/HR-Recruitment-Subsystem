@@ -1,19 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import styles from "./SearchForm.module.css";
+import styles from "@/component/SearchForm.module.css"; // Updated to use shared SearchForm styles
 
 interface SearchFormOfferProps {
-  onSearch: (id: string, type: 'offer') => void;
+  onSearch: (id: string, type: 'offer' | 'contract') => void;
 }
 
 export default function SearchFormOffer({ onSearch }: SearchFormOfferProps) {
   const [searchId, setSearchId] = useState("");
+  const [searchType, setSearchType] = useState<'offer' | 'contract'>('offer');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchId.trim()) {
-      onSearch(searchId.trim(), 'offer');
+      onSearch(searchId.trim(), searchType);
     }
   };
 
@@ -23,13 +24,22 @@ export default function SearchFormOffer({ onSearch }: SearchFormOfferProps) {
       className={styles.searchForm}
     >
       <div className={styles.formGroup}>
+        <select
+          value={searchType}
+          onChange={(e) => setSearchType(e.target.value as 'offer' | 'contract')}
+          className={styles.select}
+        >
+          <option value="offer">Offer</option>
+          <option value="contract">Contract</option>
+        </select>
+
         <input
           type="text"
           id="searchId"
           name="searchId"
           value={searchId}
           onChange={(e) => setSearchId(e.target.value)}
-          placeholder="Search by Offer ID..."
+          placeholder={`Search by ${searchType === 'offer' ? 'Offer' : 'Contract'} ID...`}
           className={styles.input}
         />
 
@@ -37,7 +47,7 @@ export default function SearchFormOffer({ onSearch }: SearchFormOfferProps) {
           type="submit" 
           className={styles.button}
         >
-          🔍 Search Offer
+          🔍 Search {searchType === 'offer' ? 'Offer' : 'Contract'}
         </button>
       </div>
     </form>

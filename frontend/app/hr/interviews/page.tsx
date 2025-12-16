@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import styles from './page.module.css';
+import styles from '@/component/shared-hr-styles.module.css'; // Updated to use shared purple styles
 import { useEffect, useRef, useState } from "react";
 import axiosInstance from "@/app/utils/axiosInstance";
 import ConfirmDialog from "@/component/ConfirmDialog";
@@ -174,9 +174,9 @@ export default function InterviewDashboardPage() {
      
       {/* Show Interviews */}
       <>
-        <h1>Interviews</h1>
+        <h2 className={styles.pageTitle}>Interviews</h2>
 
-        {loading && <p>Loading...</p>}
+        {loading && <p className={styles.loading}>Loading...</p>}
 
         {!loading && displayInterviews.length === 0 && (
           <p>No interviews found.</p>
@@ -185,17 +185,13 @@ export default function InterviewDashboardPage() {
         {displayInterviews.map((interview) => (
           <div
             key={interview._id}
+            className={`${styles.card} ${searchResult?.data?._id === interview._id ? styles.highlight : ''}`}
+            ref={searchResult?.data?._id === interview._id ? searchResultRef : null}
             style={{
               display: "grid",
               gridTemplateColumns: "2fr 1fr",
               gap: "20px",
-              padding: "10px",
-              border: "1px solid #ddd",
-              borderRadius: "6px",
-              marginBottom: "10px",
             }}
-            className={`${styles.card} ${searchResult?.data?._id === interview._id ? styles.highlight : ''}`}
-            ref={searchResult?.data?._id === interview._id ? searchResultRef : null}
           >
             {/* Left side - Interview details */}
             <div>
@@ -211,7 +207,7 @@ export default function InterviewDashboardPage() {
               <p><strong>Feedback ID:</strong> {interview.feedbackId || 'N/A'}</p>
               <p><strong>Candidate Feedback:</strong> {interview.candidateFeedback || 'N/A'}</p>
               
-              <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+              <div className={styles.actions}>
                 <Link
                   href={`/hr/interviews/${interview._id}/update`}
                   className={styles.updateBtn}
@@ -230,18 +226,18 @@ export default function InterviewDashboardPage() {
 
             {/* Right side - Feedback box */}
             <div style={{
-              border: "1px solid #d1d5db",
-              borderRadius: "8px",
+              border: "2px solid #9570DD",
+              borderRadius: "12px",
               padding: "15px",
-              backgroundColor: "#ffffff",
-              boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)"
+              backgroundColor: "#7C40A9",
+              boxShadow: "0 2px 4px rgba(124, 64, 169, 0.2)"
             }}>
               <h3 style={{ 
                 margin: "0 0 15px 0", 
                 fontSize: "18px",
-                color: "#1f2937",
-                fontWeight: "600",
-                borderBottom: "2px solid #3b82f6",
+                color: "#ffffff",
+                fontWeight: "700",
+                borderBottom: "2px solid #ffffff",
                 paddingBottom: "8px"
               }}>
                 Feedback
@@ -252,23 +248,23 @@ export default function InterviewDashboardPage() {
                     <div key={fb._id} style={{
                       padding: "12px",
                       marginBottom: "12px",
-                      backgroundColor: "#f8fafc",
+                      backgroundColor: "#9570DD",
                       borderRadius: "6px",
-                      border: "1px solid #e2e8f0",
+                      border: "2px solid #693699",
                       boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05)"
                     }}>
                       <p style={{ 
                         margin: "0 0 8px 0",
                         fontSize: "16px",
-                        fontWeight: "600",
-                        color: "#059669"
+                        fontWeight: "700",
+                        color: "#ffffff"
                       }}>
                         <strong>Score:</strong> {fb.score}/100
                       </p>
                       <p style={{ 
                         margin: "0 0 8px 0",
                         fontSize: "14px",
-                        color: "#374151"
+                        color: "#ffffff"
                       }}>
                         <strong>Interviewer:</strong> {fb.interviewerId}
                       </p>
@@ -276,31 +272,22 @@ export default function InterviewDashboardPage() {
                         <p style={{ 
                           margin: "0 0 8px 0",
                           fontSize: "14px",
-                          color: "#6b7280",
+                          color: "#ffffff",
                           fontStyle: "italic",
                           paddingTop: "8px",
-                          borderTop: "1px solid #e5e7eb"
+                          borderTop: "1px solid #ffffff"
                         }}>
-                          <strong style={{ color: "#374151" }}>Comments:</strong> {fb.comments}
+                          <strong>Comments:</strong> {fb.comments}
                         </p>
                       )}
                       {/* Edit button */}
                       <Link
                         href={`/hr/feedback/${fb._id}/update`}
+                        className={styles.updateBtn}
                         style={{
                           display: "inline-block",
                           marginTop: "8px",
-                          padding: "6px 12px",
-                          backgroundColor: "#3b82f6",
-                          color: "white",
-                          borderRadius: "4px",
-                          textDecoration: "none",
-                          fontSize: "13px",
-                          fontWeight: "500",
-                          transition: "background-color 0.2s"
                         }}
-                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = "#2563eb"}
-                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = "#3b82f6"}
                       >
                         Edit Feedback
                       </Link>
@@ -309,7 +296,7 @@ export default function InterviewDashboardPage() {
                 </div>
               ) : (
                 <p style={{ 
-                  color: "#9ca3af", 
+                  color: "#ffffff", 
                   fontStyle: "italic",
                   textAlign: "center",
                   padding: "20px 0",
@@ -324,15 +311,11 @@ export default function InterviewDashboardPage() {
       </>
 
       {/* Action links */}
-      <Link href="/hr/interviews/create" className={styles.sidebarItem}>
-        Create Interview
-      </Link>
-      <Link href="/hr/dashboard" className={styles.sidebarItem}>
-        Back to Dashboard
-      </Link>
-      <Link href="/hr/feedback/create" className={styles.sidebarItem}>
-        Add Feedback
-      </Link>
+      <div className={styles.actions} style={{ marginTop: '30px' }}>
+        <Link href="/hr/interviews/create" className={styles.button}>
+          Create Interview
+        </Link>
+      </div>
 
       {/* Confirmation Dialog */}
       <ConfirmDialog

@@ -224,7 +224,7 @@ export class OnboardingService {
         await this.notificationLogService.sendNotification({
           to: candidateID,
           type: 'Employee Credentials',
-          message: `Your employee account has been created. Login credentials - Email: ${registerData.workEmail}, Password: ${registerData.password}. Please reset your password after first login.`,
+          message: `Your employee account has been created. Login credentials - Email: ${registerData.workEmail}, Password: ${registerData.password} ,Employee Number: ${registerData.employeeNumber} . Please reset your password after first login.`,
         });
         
         console.log(` Employee account provisioned: ${employeeNumber}`);
@@ -356,6 +356,22 @@ export class OnboardingService {
 
     return onboarding;
   }
+
+  async getTasksByEmployeeId(employeeId: string): Promise<OnboardingDocument[]> {
+  const tasks = await this.onboardingModel
+    .find({ employeeId }) // field name in schema
+    /* .populate('employeeId') */
+    .exec();
+
+  if (!tasks || tasks.length === 0) {
+    throw new NotFoundException(
+      `No onboarding tasks found for employee ID ${employeeId}`,
+    );
+  }
+
+  return tasks;
+}
+
 
   async updateOnboardingTask(id: string, updateOnboardingDto: UpdateOnboardingTaskDto): Promise<OnboardingDocument> {
 

@@ -1,6 +1,6 @@
 "use client";
-//2nd file
 import Link from "next/link";
+import styles from '@/component/shared-hr-styles.module.css';
 import { useEffect, useState } from "react";
 import axiosInstance from "@/app/utils/axiosInstance";
 import { jwtDecode } from "jwt-decode";
@@ -9,7 +9,7 @@ export default function CandidateDashboard() {
   const [applications, setApplications] = useState<any[]>([]);
   const [offers, setOffers] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
-  const [tasks, setTasks] = useState<any[]>([]); // ADDED
+  const [tasks, setTasks] = useState<any[]>([]);
   const [documents, setDocuments] = useState<any[]>([]);
   const [interviews, setInterviews] = useState<any[]>([]);
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -20,7 +20,7 @@ export default function CandidateDashboard() {
   // Offer response states
   const [offerResponses, setOfferResponses] = useState<Record<string, string>>({});
 
-  useEffect(() => {
+    useEffect(() => {
     async function loadDashboard() {
       try {
         const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI2OTNkYzE4NDEwNjY2ZWU2NjY2YWFlNjQiLCJ1c2VyVHlwZSI6ImNhbmRpZGF0ZSIsInJvbGVzIjpbImNhbmRpZGF0ZSJdLCJjYW5kaWRhdGVOdW1iZXIiOiJDQU4tMjAyNTEyMTMtMDAxIiwiZW1haWwiOiJjYW5kaWRhdGUxMDAwQGV4YW1wbGUuY29tIiwic3RhdHVzIjoiQVBQTElFRCIsImlhdCI6MTc2NTY1NjY3NSwiZXhwIjoxNzY1NzQzMDc1fQ.pV8OPd3t1SL4Pgib_HbXd1jscuYWaG3KgjF-4FCDtUU";
@@ -56,7 +56,7 @@ export default function CandidateDashboard() {
 
     loadDashboard();
   }, []);
-
+  
   // Load contracts after offers
   useEffect(() => {
     if (offers.length > 0 && candidateId) {
@@ -112,7 +112,7 @@ export default function CandidateDashboard() {
     try {
       const interviewPromises = applications.map(async (application) => {
         try {
-          const interviewResponse = await axiosInstance.get(`/recruitment/interviews/${application._id}`);
+          const interviewResponse = await axiosInstance.get(`/recruitment/interviews/applications/${application._id}`);
           return interviewResponse.data;
         } catch (err: any) {
           return null;
@@ -127,17 +127,15 @@ export default function CandidateDashboard() {
     }
   };
 
-  // ADDED: Load tasks function
   const loadTasks = async (userId: string) => {
     try {
-      const allTasks = await axiosInstance.get('/onboarding/tasks');
-      
+      const allTasks = await axiosInstance.get(`/onboarding/tasks/employee/${userId}`);
       // Filter tasks for this candidate (using employeeId field)
-      const myTasks = allTasks.data.filter((t: any) => {
-        return t.employeeId === userId || t.employeeId?._id === userId;
-      });
+      // const myTasks = allTasks.data.filter((t: any) => {
+      //   return t.employeeId === userId || t.employeeId?._id === userId;
+      // });
       
-      setTasks(myTasks);
+      setTasks(allTasks.data);
     } catch (err) {
       console.error("Error loading tasks:", err);
     }
@@ -187,7 +185,6 @@ export default function CandidateDashboard() {
     }
   };
 
-  // ADDED: Handle task completion
   const handleTaskToggle = async (taskId: string, taskIndex: number, currentStatus: string) => {
     const newStatus = currentStatus === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
     
@@ -226,88 +223,118 @@ export default function CandidateDashboard() {
   };
 
   if (loading) {
-    return (
-      <div style={styles.loading}>
-        <div style={styles.spinner}></div>
-        <p style={{ marginTop: '20px' }}>Loading dashboard...</p>
-      </div>
-    );
+    return <div className={styles.loading}>Loading dashboard...</div>;
   }
 
   return (
-    <div style={styles.container}>
-      {/* Header */}
-      <div style={styles.header}>
-        <h1 style={styles.title}>Candidate Portal</h1>
-        {candidateInfo && (
-          <div style={styles.userInfo}>
-            <span style={styles.userEmail}>{candidateInfo.email}</span>
-            <span style={styles.userStatus}>{candidateInfo.status}</span>
+    <div className={styles.container}>
+      {/* User Info Header */}
+      {candidateInfo && (
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '20px',
+          backgroundColor: '#7C40A9',
+          borderRadius: '12px',
+          marginBottom: '30px',
+          color: '#ffffff',
+          border: '2px solid #9570DD'
+        }}>
+          <div>
+            <p style={{ margin: 0, fontSize: '14px', opacity: 0.9 }}>Logged in as</p>
+            <p style={{ margin: '5px 0 0 0', fontSize: '18px', fontWeight: '700' }}>{candidateInfo.email}</p>
           </div>
-        )}
-      </div>
+          <span style={{
+            padding: '8px 16px',
+            backgroundColor: '#10b981',
+            borderRadius: '12px',
+            fontSize: '14px',
+            fontWeight: '600'
+          }}>
+            {candidateInfo.status}
+          </span>
+        </div>
+      )}
 
       {/* Quick Actions */}
-      <div style={styles.quickActions}>
-        <Link href="/careers" style={styles.actionBtn}>
-          🔍 Browse Jobs
+      <div className={styles.actions} style={{ marginBottom: '30px' }}>
+        <Link href="/careers" className={styles.button}>
+          Browse Jobs
         </Link>
-        <Link href={`/candidate/documents/create?candidateId=${candidateId}`} style={styles.actionBtn}>
-          📤 Upload Document
+        <Link href={`/candidate/documents/create?candidateId=${candidateId}`} className={styles.createButton}>
+          Upload Document
         </Link>
       </div>
 
       {/* Notifications Section */}
-      <section style={styles.section}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h2 style={{...styles.sectionTitle, marginBottom: 0, paddingBottom: 0, border: 'none'}}>🔔 Notifications</h2>
+      <section style={{ marginBottom: '40px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '1rem' }}>
+          <h2 className={styles.pageTitle} style={{ margin: 0 }}>Notifications</h2>
           <button
             onClick={() => loadNotifications(candidateId)}
-            style={{...styles.submitBtn, backgroundColor: '#3b82f6', padding: '10px 20px'}}
+            className={styles.button}
           >
-            🔄 Refresh
+            Refresh
           </button>
         </div>
+        <div className={styles.fullLine} style={{ marginBottom: '20px' }}></div>
+        
         {notifications.length === 0 ? (
-          <div style={styles.emptyState}>
+          <div style={{
+            textAlign: 'center',
+            padding: '40px',
+            backgroundColor: '#7C40A9',
+            borderRadius: '12px',
+            color: '#ffffff',
+            border: '2px solid #9570DD'
+          }}>
             <p>No notifications</p>
           </div>
         ) : (
-          <div style={styles.notificationList}>
+          <div style={{ display: 'grid', gap: '1rem' }}>
             {notifications.map((notif) => (
               <div 
                 key={notif._id} 
+                className={styles.card}
                 style={{
-                  ...styles.notificationCard,
-                  backgroundColor: notif.readStatus ? '#1e293b' : '#1e3a5f',
-                  borderLeft: notif.readStatus ? '4px solid #334155' : '4px solid #3b82f6'
+                  backgroundColor: notif.readStatus ? '#7C40A9' : '#9570DD',
+                  border: notif.readStatus ? '2px solid #9570DD' : '3px solid #693699'
                 }}
               >
-                <div style={styles.notificationHeader}>
-                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    <span style={styles.notificationType}>{notif.type}</span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      padding: '4px 12px',
+                      backgroundColor: '#ffffff',
+                      color: '#7C40A9',
+                      borderRadius: '12px',
+                      textTransform: 'uppercase'
+                    }}>
+                      {notif.type}
+                    </span>
                     {!notif.readStatus && (
                       <span style={{
                         fontSize: '10px',
-                        fontWeight: '600',
-                        padding: '2px 8px',
+                        fontWeight: '700',
+                        padding: '4px 8px',
                         backgroundColor: '#ef4444',
-                        color: 'white',
+                        color: '#ffffff',
                         borderRadius: '10px'
                       }}>
                         NEW
                       </span>
                     )}
                   </div>
-                  <span style={styles.notificationDate}>
+                  <span style={{ fontSize: '12px', color: '#ffffff', opacity: 0.9 }}>
                     {new Date(notif.createdAt).toLocaleDateString()} {new Date(notif.createdAt).toLocaleTimeString()}
                   </span>
                 </div>
-                <div style={styles.notificationBody}>
-                  <p style={styles.notificationMessage}>
-                    {notif.message || 'No message'}
-                  </p>
-                </div>
+                <p style={{ margin: 0, fontSize: '15px', lineHeight: '1.5', color: '#ffffff' }}>
+                  {notif.message || 'No message'}
+                </p>
               </div>
             ))}
           </div>
@@ -315,28 +342,41 @@ export default function CandidateDashboard() {
       </section>
 
       {/* Applications Section */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>📋 My Applications</h2>
+      <section style={{ marginBottom: '40px' }}>
+        <h2 className={styles.pageTitle}>My Applications</h2>
+        <div className={styles.fullLine}></div>
+        
         {applications.length === 0 ? (
-          <div style={styles.emptyState}>
-            <p>No applications yet</p>
-            <Link href="/careers" style={styles.browseLink}>Browse Jobs →</Link>
+          <div style={{
+            textAlign: 'center',
+            padding: '40px',
+            backgroundColor: '#7C40A9',
+            borderRadius: '12px',
+            color: '#ffffff',
+            border: '2px solid #9570DD'
+          }}>
+            <p style={{ marginBottom: '15px' }}>No applications yet</p>
+            <Link href="/careers" className={styles.createButton}>Browse Jobs →</Link>
           </div>
         ) : (
-          <div style={styles.grid}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
             {applications.map((app) => (
-              <div key={app._id} style={styles.card}>
-                <div style={styles.cardHeader}>
-                  <span style={styles.cardId}>#{app._id.slice(-6)}</span>
-                  <span style={{...styles.badge, ...getStatusColor(app.status)}}>
+              <div key={app._id} className={styles.card}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>
+                  <span style={{ fontSize: '14px', fontWeight: '600' }}>#{app._id.slice(-6)}</span>
+                  <span style={{
+                    padding: '4px 12px',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    ...getStatusColor(app.status)
+                  }}>
                     {app.status}
                   </span>
                 </div>
-                <div style={styles.cardBody}>
-                  <p><strong>Position:</strong> {app.requisitionId?.templateId?.title || app.requisitionId?._id || 'N/A'}</p>
-                  <p><strong>Stage:</strong> {app.currentStage}</p>
-                  <p><strong>Applied:</strong> {new Date(app.appliedDate).toLocaleDateString()}</p>
-                </div>
+                <p><strong>Requisition ID:</strong> {app.requisitionId?.templateId?.title || app.requisitionId?._id || 'N/A'}</p>
+                <p><strong>Stage:</strong> {app.currentStage}</p>
+                <p><strong>Applied:</strong> {new Date(app.createdAt).toLocaleDateString()}</p>
               </div>
             ))}
           </div>
@@ -344,47 +384,44 @@ export default function CandidateDashboard() {
       </section>
 
       {/* Interviews Section */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>🎤 My Interviews</h2>
+      <section style={{ marginBottom: '40px' }}>
+        <h2 className={styles.pageTitle}>My Interviews</h2>
+        <div className={styles.fullLine}></div>
+        
         {interviews.length === 0 ? (
-          <div style={styles.emptyState}>
+          <div style={{
+            textAlign: 'center',
+            padding: '40px',
+            backgroundColor: '#7C40A9',
+            borderRadius: '12px',
+            color: '#ffffff',
+            border: '2px solid #9570DD'
+          }}>
             <p>No interviews scheduled yet</p>
           </div>
         ) : (
-          <div style={styles.grid}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
             {interviews.map((interview) => (
-              <div key={interview._id} style={styles.card}>
-                <div style={styles.cardHeader}>
-                  <span style={styles.cardTitle}>Interview</span>
-                  <span style={{...styles.badge, ...getStatusColor(interview.status?.toString().toUpperCase() || 'SCHEDULED')}}>
+              <div key={interview._id} className={styles.card}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>
+                  <span style={{ fontSize: '18px', fontWeight: '700' }}>Interview</span>
+                  <span style={{
+                    padding: '4px 12px',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    ...getStatusColor(interview.status?.toString().toUpperCase() || 'SCHEDULED')
+                  }}>
                     {interview.status || 'SCHEDULED'}
                   </span>
                 </div>
-                <div style={styles.cardBody}>
-                  <p><strong>Stage:</strong> {interview.stage || 'N/A'}</p>
-                  <p><strong>Method:</strong> {interview.method || 'N/A'}</p>
-                  <p><strong>Date:</strong> {interview.scheduledDate ? new Date(interview.scheduledDate).toLocaleDateString() : 'Not scheduled'}</p>
-                  <p><strong>Time:</strong> {interview.scheduledDate ? new Date(interview.scheduledDate).toLocaleTimeString() : 'N/A'}</p>
-                  {interview.videoLink && (
-                    <p>
-                      <strong>Meeting Link:</strong>{' '}
-                      <a 
-                        href={interview.videoLink} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        style={{ color: '#3b82f6', textDecoration: 'underline' }}
-                      >
-                        Join Meeting
-                      </a>
-                    </p>
-                  )}
-                  {interview.panel && Array.isArray(interview.panel) && interview.panel.length > 0 && (
-                    <p><strong>Interviewers:</strong> {interview.panel.length} panel member(s)</p>
-                  )}
-                  {interview.candidateFeedback && (
-                    <p><strong>Your Feedback:</strong> {interview.candidateFeedback}</p>
-                  )}
-                </div>
+                <p><strong>Stage:</strong> {interview.stage || 'N/A'}</p>
+                <p><strong>Method:</strong> {interview.method || 'N/A'}</p>
+                <p><strong>Date:</strong> {interview.scheduledDate ? new Date(interview.scheduledDate).toLocaleDateString() : 'Not scheduled'}</p>
+                <p><strong>Time:</strong> {interview.scheduledDate ? new Date(interview.scheduledDate).toLocaleTimeString() : 'N/A'}</p>
+                  <p><strong>Video Link :</strong> {interview.videoLink} </p>
+                  <p><strong>Your Feedback:</strong> {interview.candidateFeedback}</p>
+                
               </div>
             ))}
           </div>
@@ -392,97 +429,135 @@ export default function CandidateDashboard() {
       </section>
 
       {/* Offers Section */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>💼 Job Offers</h2>
+      <section style={{ marginBottom: '40px' }}>
+        <h2 className={styles.pageTitle}>Job Offers</h2>
+        <div className={styles.fullLine}></div>
+        
         {offers.length === 0 ? (
-          <div style={styles.emptyState}>
+          <div style={{
+            textAlign: 'center',
+            padding: '40px',
+            backgroundColor: '#7C40A9',
+            borderRadius: '12px',
+            color: '#ffffff',
+            border: '2px solid #9570DD'
+          }}>
             <p>No offers yet</p>
           </div>
         ) : (
-          <div style={styles.grid}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
             {offers.map((offer) => (
-              <div key={offer._id} style={styles.card}>
-                <div style={styles.cardHeader}>
-                  <span style={styles.cardTitle}>{offer.role}</span>
-                  <span style={{...styles.badge, ...getStatusColor(offer.finalStatus?.toUpperCase() || 'PENDING')}}>
+              <div key={offer._id} className={styles.card}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>
+                  <span style={{ fontSize: '18px', fontWeight: '700' }}>{offer.role}</span>
+                  <span style={{
+                    padding: '4px 12px',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    ...getStatusColor(offer.finalStatus?.toUpperCase() || 'PENDING')
+                  }}>
                     {offer.finalStatus}
                   </span>
                 </div>
-                <div style={styles.cardBody}>
-                  <p><strong>Content:</strong> {offer.content}</p>
-                  <p><strong>Gross Salary:</strong> ${offer.grossSalary?.toLocaleString()}</p>
-                  {offer.signingBonus && (
-                    <p><strong>Signing Bonus:</strong> ${offer.signingBonus.toLocaleString()}</p>
-                  )}
-                  {offer.benefits && Array.isArray(offer.benefits) && offer.benefits.length > 0 && (
-                    <p><strong>Benefits:</strong> {offer.benefits.join(', ')}</p>
-                  )}
-                  <p><strong>Deadline:</strong> {new Date(offer.deadline).toLocaleDateString()}</p>
-                  <p><strong>Your Response:</strong> {offer.applicantResponse || 'Pending'}</p>
-                  {offer.candidateSignedAt && (
-                    <p style={{color: '#10b981', fontSize: '14px'}}>
-                      ✓ Signed on {new Date(offer.candidateSignedAt).toLocaleDateString()}
-                    </p>
-                  )}
-                  
-                  {!offer.candidateSignedAt && offer.applicantResponse !== 'REJECTED' && (
-                    <div style={styles.offerActions}>
-                      <select
-                        value={offerResponses[offer._id] || ''}
-                        onChange={(e) => setOfferResponses({...offerResponses, [offer._id]: e.target.value})}
-                        style={styles.select}
-                      >
-                        <option value="">Select Response</option>
-                        <option value="ACCEPTED">Accept</option>
-                        <option value="REJECTED">Reject</option>
-                      </select>
-                      <button
-                        onClick={() => handleOfferResponse(offer._id)}
-                        style={styles.submitBtn}
-                      >
-                        Submit Response
-                      </button>
-                    </div>
-                  )}
-                </div>
+                <p><strong>Content:</strong> {offer.content}</p>
+                <p><strong>Gross Salary:</strong> ${offer.grossSalary?.toLocaleString()}</p>
+                {offer.signingBonus && (
+                  <p><strong>Signing Bonus:</strong> ${offer.signingBonus.toLocaleString()}</p>
+                )}
+                {offer.benefits && Array.isArray(offer.benefits) && offer.benefits.length > 0 && (
+                  <p><strong>Benefits:</strong> {offer.benefits.join(', ')}</p>
+                )}
+                <p><strong>Deadline:</strong> {new Date(offer.deadline).toLocaleDateString()}</p>
+                <p><strong>Your Response:</strong> {offer.applicantResponse || 'Pending'}</p>
+                {offer.candidateSignedAt && (
+                  <p style={{color: '#10b981', fontSize: '14px'}}>
+                    Signed on {new Date(offer.candidateSignedAt).toLocaleDateString()}
+                  </p>
+                )}
+                
+                {!offer.candidateSignedAt && offer.applicantResponse !== 'REJECTED' && (
+                  <div style={{ marginTop: '15px', display: 'flex', gap: '10px' }}>
+                    <select
+                      value={offerResponses[offer._id] || ''}
+                      onChange={(e) => setOfferResponses({...offerResponses, [offer._id]: e.target.value})}
+                      className={styles.select}
+                    >
+                      <option value="">Select Response</option>
+                      <option value="ACCEPTED">Accept</option>
+                      <option value="REJECTED">Reject</option>
+                    </select>
+                    <button
+                      onClick={() => handleOfferResponse(offer._id)}
+                      className={styles.createButton}
+                      style={{ backgroundColor: '#10b981' }}
+                    >
+                      Submit Response
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
         )}
       </section>
 
-      {/* ADDED: Onboarding Tasks Section */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}> Preboarding Tasks</h2>
+      {/* Preboarding Tasks Section */}
+      <section style={{ marginBottom: '40px' }}>
+        <h2 className={styles.pageTitle}>Preboarding Tasks</h2>
+        <div className={styles.fullLine}></div>
+        
         {tasks.length === 0 ? (
-          <div style={styles.emptyState}>
+          <div style={{
+            textAlign: 'center',
+            padding: '40px',
+            backgroundColor: '#7C40A9',
+            borderRadius: '12px',
+            color: '#ffffff',
+            border: '2px solid #9570DD'
+          }}>
             <p>No tasks assigned yet</p>
           </div>
         ) : (
-          <div style={styles.taskList}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             {tasks.map((taskGroup) => (
-              <div key={taskGroup._id} style={styles.card}>
-                <h3 style={styles.taskGroupTitle}>Task Group</h3>
+              <div key={taskGroup._id} className={styles.card}>
+                <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '15px', color: '#ffffff' }}>Task Group</h3>
                 {taskGroup.tasks.map((task: any, index: number) => (
-                  <div key={index} style={styles.taskItem}>
-                    <div style={styles.taskInfo}>
+                  <div 
+                    key={index} 
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '12px 0',
+                      borderBottom: '1px solid rgba(255,255,255,0.2)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                       <input
                         type="checkbox"
                         checked={task.status === 'COMPLETED'}
                         onChange={() => handleTaskToggle(taskGroup._id, index, task.status)}
-                        style={styles.checkbox}
+                        style={{ width: '20px', height: '20px', cursor: 'pointer', marginTop: '2px' }}
                       />
                       <div>
-                        <p style={styles.taskName}>{task.name}</p>
-                        <p style={styles.taskDept}>{task.department}</p>
+                        <p style={{ fontSize: '16px', fontWeight: '500', margin: 0, color: '#ffffff' }}>{task.name}</p>
+                        <p style={{ fontSize: '14px', margin: '4px 0', opacity: 0.8 }}>{task.department}</p>
                         {task.deadline && (
-                          <p style={styles.taskDeadline}>
+                          <p style={{ fontSize: '12px', color: '#f59e0b', margin: 0 }}>
                             Due: {new Date(task.deadline).toLocaleDateString()}
                           </p>
                         )}
                       </div>
                     </div>
-                    <span style={{...styles.badge, ...getStatusColor(task.status)}}>
+                    <span style={{
+                      padding: '4px 12px',
+                      borderRadius: '12px',
+                      fontSize: '12px',
+                      fontWeight: '600',
+                      ...getStatusColor(task.status)
+                    }}>
                       {task.status}
                     </span>
                   </div>
@@ -494,14 +569,23 @@ export default function CandidateDashboard() {
       </section>
 
       {/* Contracts Section */}
-      <section style={styles.section}>
-        <h2 style={styles.sectionTitle}>📜 My Contracts</h2>
+      <section style={{ marginBottom: '40px' }}>
+        <h2 className={styles.pageTitle}>My Contracts</h2>
+        <div className={styles.fullLine}></div>
+        
         {contracts.length === 0 ? (
-          <div style={styles.emptyState}>
+          <div style={{
+            textAlign: 'center',
+            padding: '40px',
+            backgroundColor: '#7C40A9',
+            borderRadius: '12px',
+            color: '#ffffff',
+            border: '2px solid #9570DD'
+          }}>
             <p>No contracts yet</p>
           </div>
         ) : (
-          <div style={styles.grid}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
             {contracts.map((contract) => (
               <ContractCard
                 key={contract._id}
@@ -514,37 +598,50 @@ export default function CandidateDashboard() {
       </section>
 
       {/* Documents Section */}
-      <section style={styles.section}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h2 style={{...styles.sectionTitle, marginBottom: 0, paddingBottom: 0, border: 'none'}}>📁 My Documents</h2>
+      <section style={{ marginBottom: '40px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '1rem' }}>
+          <h2 className={styles.pageTitle} style={{ margin: 0 }}>My Documents</h2>
           <button
             onClick={() => loadDocuments(candidateId)}
-            style={{...styles.submitBtn, backgroundColor: '#3b82f6', padding: '10px 20px'}}
+            className={styles.button}
           >
-            🔄 Refresh
+            Refresh
           </button>
         </div>
+        <div className={styles.fullLine} style={{ marginBottom: '20px' }}></div>
+        
         {documents.length === 0 ? (
-          <div style={styles.emptyState}>
-            <p>No documents uploaded yet</p>
-            <Link href={`/candidate/documents/create?candidateId=${candidateId}`} style={styles.browseLink}>
+          <div style={{
+            textAlign: 'center',
+            padding: '40px',
+            backgroundColor: '#7C40A9',
+            borderRadius: '12px',
+            color: '#ffffff',
+            border: '2px solid #9570DD'
+          }}>
+            <p style={{ marginBottom: '15px' }}>No documents uploaded yet</p>
+            <Link href={`/candidate/documents/create?candidateId=${candidateId}`} className={styles.createButton}>
               Upload Document →
             </Link>
           </div>
         ) : (
-          <div style={styles.grid}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '20px' }}>
             {documents.map((doc) => (
-              <div key={doc._id} style={styles.card}>
-                <div style={styles.cardHeader}>
-                  <span style={styles.cardTitle}>{doc.documentName}</span>
-                  <span style={{...styles.badge, ...getStatusColor(doc.type?.toUpperCase() || 'DOCUMENT')}}>
+              <div key={doc._id} className={styles.card}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>
+                  <span style={{ fontSize: '18px', fontWeight: '700' }}>{doc.documentName}</span>
+                  <span style={{
+                    padding: '4px 12px',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    ...getStatusColor(doc.type?.toUpperCase() || 'DOCUMENT')
+                  }}>
                     {doc.type}
                   </span>
                 </div>
-                <div style={styles.cardBody}>
-                  <p><strong>File:</strong> {doc.filePath}</p>
-                  <p><strong>Uploaded:</strong> {new Date(doc.createdAt).toLocaleDateString()}</p>
-                </div>
+                <p><strong>File:</strong> {doc.filePath}</p>
+                <p><strong>Uploaded:</strong> {new Date(doc.createdAt).toLocaleDateString()}</p>
               </div>
             ))}
           </div>
@@ -559,40 +656,67 @@ function ContractCard({ contract, onSign }: { contract: any; onSign: (url: strin
   const [signatureUrl, setSignatureUrl] = useState('');
 
   return (
-    <div style={styles.card}>
-      <div style={styles.cardHeader}>
-        <span style={styles.cardTitle}>Contract</span>
-        <span style={{...styles.badge, backgroundColor: contract.employeeSignedAt ? '#10b981' : '#f59e0b'}}>
+    <div style={{
+      padding: '20px',
+      backgroundColor: '#7C40A9',
+      borderRadius: '12px',
+      border: '2px solid #9570DD',
+      color: '#ffffff'
+    }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '15px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>
+        <span style={{ fontSize: '18px', fontWeight: '700' }}>Contract</span>
+        <span style={{
+          padding: '4px 12px',
+          borderRadius: '12px',
+          fontSize: '12px',
+          fontWeight: '600',
+          backgroundColor: contract.employeeSignedAt ? '#10b981' : '#f59e0b',
+          color: 'white'
+        }}>
           {contract.employeeSignedAt ? 'Signed' : 'Pending'}
         </span>
       </div>
-      <div style={styles.cardBody}>
-        <p><strong>Role:</strong> {contract.role}</p>
-        <p><strong>Salary:</strong> ${contract.grossSalary?.toLocaleString()}</p>
-        <p><strong>Acceptance Date:</strong> {new Date(contract.acceptanceDate).toLocaleDateString()}</p>
-        
-        {contract.employeeSignedAt ? (
-          <p style={{color: '#10b981', marginTop: '10px'}}>
-            ✓ Signed on {new Date(contract.employeeSignedAt).toLocaleDateString()}
-          </p>
-        ) : (
-          <div style={styles.signatureBox}>
-            <input
-              type="text"
-              placeholder="Enter signature URL"
-              value={signatureUrl}
-              onChange={(e) => setSignatureUrl(e.target.value)}
-              style={styles.input}
-            />
-            <button
-              onClick={() => onSign(signatureUrl)}
-              style={styles.submitBtn}
-            >
-              Sign Contract
-            </button>
-          </div>
-        )}
-      </div>
+      <p><strong>Role:</strong> {contract.role}</p>
+      <p><strong>Salary:</strong> ${contract.grossSalary?.toLocaleString()}</p>
+      <p><strong>Acceptance Date:</strong> {new Date(contract.acceptanceDate).toLocaleDateString()}</p>
+      
+      {contract.employeeSignedAt ? (
+        <p style={{color: '#10b981', marginTop: '10px'}}>
+          Signed on {new Date(contract.employeeSignedAt).toLocaleDateString()}
+        </p>
+      ) : (
+        <div style={{ marginTop: '15px', display: 'flex', gap: '10px', flexDirection: 'column' }}>
+          <input
+            type="text"
+            placeholder="Enter signature URL"
+            value={signatureUrl}
+            onChange={(e) => setSignatureUrl(e.target.value)}
+            style={{
+              padding: '10px',
+              backgroundColor: '#9570DD',
+              color: '#ffffff',
+              border: '2px solid #693699',
+              borderRadius: '6px',
+              fontSize: '14px'
+            }}
+          />
+          <button
+            onClick={() => onSign(signatureUrl)}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: '#10b981',
+              color: 'white',
+              border: 'none',
+              borderRadius: '6px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              fontSize: '14px'
+            }}
+          >
+            Sign Contract
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -621,272 +745,3 @@ function getStatusColor(status: string) {
   };
   return colors[status] || { backgroundColor: '#6b7280', color: 'white' };
 }
-
-// Styles
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    minHeight: '100vh',
-    backgroundColor: '#0f172a',
-    color: '#e2e8f0',
-    padding: '20px',
-    fontFamily: 'system-ui, -apple-system, sans-serif',
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '30px',
-    padding: '20px',
-    backgroundColor: '#1e293b',
-    borderRadius: '12px',
-    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.3)',
-  },
-  title: {
-    fontSize: '32px',
-    fontWeight: 'bold',
-    color: '#f1f5f9',
-    margin: 0,
-  },
-  userInfo: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: '5px',
-  },
-  userEmail: {
-    fontSize: '14px',
-    color: '#94a3b8',
-  },
-  userStatus: {
-    fontSize: '12px',
-    padding: '4px 12px',
-    backgroundColor: '#3b82f6',
-    color: 'white',
-    borderRadius: '12px',
-  },
-  quickActions: {
-    display: 'flex',
-    gap: '15px',
-    marginBottom: '30px',
-  },
-  actionBtn: {
-    padding: '12px 24px',
-    backgroundColor: '#3b82f6',
-    color: 'white',
-    textDecoration: 'none',
-    borderRadius: '8px',
-    fontWeight: '500',
-    transition: 'all 0.2s',
-    cursor: 'pointer',
-  },
-  section: {
-    marginBottom: '40px',
-  },
-  sectionTitle: {
-    fontSize: '24px',
-    fontWeight: 'bold',
-    color: '#f1f5f9',
-    marginBottom: '20px',
-    paddingBottom: '10px',
-    borderBottom: '2px solid #334155',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-    gap: '20px',
-  },
-  card: {
-    backgroundColor: '#1e293b',
-    borderRadius: '12px',
-    padding: '20px',
-    boxShadow: '0 4px 6px rgba(0, 0, 0, 0.3)',
-    border: '1px solid #334155',
-  },
-  cardHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '15px',
-    paddingBottom: '10px',
-    borderBottom: '1px solid #334155',
-  },
-  cardId: {
-    fontSize: '14px',
-    color: '#94a3b8',
-    fontWeight: '600',
-  },
-  cardTitle: {
-    fontSize: '18px',
-    fontWeight: 'bold',
-    color: '#f1f5f9',
-  },
-  badge: {
-    padding: '4px 12px',
-    borderRadius: '12px',
-    fontSize: '12px',
-    fontWeight: '600',
-  },
-  cardBody: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    color: '#cbd5e1',
-  },
-  emptyState: {
-    textAlign: 'center',
-    padding: '40px',
-    backgroundColor: '#1e293b',
-    borderRadius: '12px',
-    color: '#94a3b8',
-  },
-  browseLink: {
-    color: '#3b82f6',
-    textDecoration: 'none',
-    fontWeight: '500',
-    marginTop: '10px',
-    display: 'inline-block',
-  },
-  offerActions: {
-    marginTop: '15px',
-    display: 'flex',
-    gap: '10px',
-  },
-  select: {
-    flex: 1,
-    padding: '8px 12px',
-    backgroundColor: '#334155',
-    color: '#e2e8f0',
-    border: '1px solid #475569',
-    borderRadius: '6px',
-    fontSize: '14px',
-  },
-  submitBtn: {
-    padding: '8px 20px',
-    backgroundColor: '#10b981',
-    color: 'white',
-    border: 'none',
-    borderRadius: '6px',
-    fontWeight: '500',
-    cursor: 'pointer',
-    transition: 'all 0.2s',
-  },
-  // ADDED: Task-related styles
-  taskList: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '20px',
-  },
-  taskGroupTitle: {
-    fontSize: '16px',
-    fontWeight: 'bold',
-    color: '#f1f5f9',
-    marginBottom: '15px',
-  },
-  taskItem: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '12px 0',
-    borderBottom: '1px solid #334155',
-  },
-  taskInfo: {
-    display: 'flex',
-    gap: '12px',
-    alignItems: 'flex-start',
-  },
-  checkbox: {
-    width: '20px',
-    height: '20px',
-    cursor: 'pointer',
-    marginTop: '2px',
-  },
-  taskName: {
-    fontSize: '16px',
-    fontWeight: '500',
-    color: '#f1f5f9',
-    margin: 0,
-  },
-  taskDept: {
-    fontSize: '14px',
-    color: '#94a3b8',
-    margin: '4px 0',
-  },
-  taskDeadline: {
-    fontSize: '12px',
-    color: '#f59e0b',
-    margin: 0,
-  },
-  signatureBox: {
-    marginTop: '15px',
-    display: 'flex',
-    gap: '10px',
-  },
-  input: {
-    flex: 1,
-    padding: '8px 12px',
-    backgroundColor: '#334155',
-    color: '#e2e8f0',
-    border: '1px solid #475569',
-    borderRadius: '6px',
-    fontSize: '14px',
-  },
-  loading: {
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: '100vh',
-    backgroundColor: '#0f172a',
-    color: '#e2e8f0',
-  },
-  spinner: {
-    width: '50px',
-    height: '50px',
-    border: '4px solid #334155',
-    borderTop: '4px solid #3b82f6',
-    borderRadius: '50%',
-    animation: 'spin 1s linear infinite',
-  },
-  notificationList: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '15px',
-  },
-  notificationCard: {
-    backgroundColor: '#1e293b',
-    borderRadius: '12px',
-    padding: '16px',
-    border: '1px solid #334155',
-    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.2)',
-  },
-  notificationHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: '12px',
-    paddingBottom: '8px',
-    borderBottom: '1px solid #334155',
-  },
-  notificationType: {
-    fontSize: '12px',
-    fontWeight: '600',
-    padding: '4px 12px',
-    backgroundColor: '#3b82f6',
-    color: 'white',
-    borderRadius: '12px',
-    textTransform: 'uppercase',
-  },
-  notificationDate: {
-    fontSize: '12px',
-    color: '#94a3b8',
-  },
-  notificationBody: {
-    color: '#cbd5e1',
-  },
-  notificationMessage: {
-    fontSize: '15px',
-    margin: '0 0 8px 0',
-    lineHeight: '1.5',
-    color: '#f1f5f9',
-  },
-};

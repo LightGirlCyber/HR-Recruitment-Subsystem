@@ -23,3 +23,5 @@ backend/src/seeds/
 backend/src/time-management/
 
 frontend/app/about/
+
+frontend/app/hr/onboarding/

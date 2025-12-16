@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import styles from './page.module.css';
+import styles from '@/component/shared-hr-styles.module.css'; // Updated to use shared purple styles
 import { useEffect, useRef, useState } from "react";
 import axiosInstance from "@/app/utils/axiosInstance";
 import ConfirmDialog from "@/component/ConfirmDialog";
@@ -8,7 +8,7 @@ import SearchFormOffer from "./SearchFormOffer";
 
 export default function OfferDashboardPage() {
   const [searchResult, setSearchResult] = useState<{
-    type: 'offer';
+    type: 'offer' | 'contract';
     data: any;
   } | null>(null);
 
@@ -155,13 +155,20 @@ export default function OfferDashboardPage() {
   };
 
   //search
-  const handleSearch = async (id: string, type: 'offer') => {
+  const handleSearch = async (id: string, type: 'offer' | 'contract') => {
     setSearchError(null);
     setSearchResult(null);
     setLoading(true);
 
     try {
-      const response = await axiosInstance.get(`/recruitment/offers/${id}`);
+      let response;
+      
+      if (type === 'offer') {
+        response = await axiosInstance.get(`/recruitment/offers/${id}`);
+      } else {
+        response = await axiosInstance.get(`/onboarding/contracts/${id}`);
+      }
+      
       const data = response.data;
       
       if (!data || !data._id) {
@@ -171,7 +178,7 @@ export default function OfferDashboardPage() {
       setSearchResult({ type, data });
     } catch (err: any) {
       console.error("Search error:", err);
-      setSearchError(`Offer not found with ID: ${id}`);
+      setSearchError(`${type.charAt(0).toUpperCase() + type.slice(1)} not found with ID: ${id}`);
     } finally {
       setLoading(false);
     }
@@ -196,7 +203,7 @@ export default function OfferDashboardPage() {
       {searchResult && searchResult.data && (
         <div className={styles.searchInfo}>
           <p>
-            Showing search result for offer: <strong>{searchResult.data._id}</strong>
+            Showing search result for {searchResult.type}: <strong>{searchResult.data._id}</strong>
           </p>
           <button onClick={clearSearch} className={styles.clearButton}>
             ✕ Clear Search
@@ -216,9 +223,9 @@ export default function OfferDashboardPage() {
      
       {/* Show Offers */}
       <>
-        <h1>Job Offers</h1>
+        <h2 className={styles.pageTitle}>Job Offers</h2>
 
-        {loading && <p>Loading...</p>}
+        {loading && <p className={styles.loading}>Loading...</p>}
 
         {!loading && displayOffers.length === 0 && (
           <p>No offers found.</p>
@@ -240,17 +247,13 @@ export default function OfferDashboardPage() {
           return (
             <div
               key={offer._id}
+              className={`${styles.card} ${searchResult?.data?._id === offer._id ? styles.highlight : ''}`}
+              ref={searchResult?.data?._id === offer._id ? searchResultRef : null}
               style={{
                 display: "grid",
                 gridTemplateColumns: "2fr 1fr 1fr",
                 gap: "20px",
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                marginBottom: "10px",
               }}
-              className={`${styles.card} ${searchResult?.data?._id === offer._id ? styles.highlight : ''}`}
-              ref={searchResult?.data?._id === offer._id ? searchResultRef : null}
             >
               {/* Left side - Offer details */}
               <div>
@@ -293,7 +296,7 @@ export default function OfferDashboardPage() {
                     : 'No approvers'
                 }</p>
 
-                <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+                <div className={styles.actions}>
                   <Link href={`/hr/offers/${offer._id}/update`} className={styles.updateBtn}>
                     Update Offer
                   </Link>
@@ -302,18 +305,18 @@ export default function OfferDashboardPage() {
 
               {/* Middle - Contract Document box */}
               <div style={{
-                border: "1px solid #d1d5db",
-                borderRadius: "8px",
+                border: "2px solid #9570DD",
+                borderRadius: "12px",
                 padding: "15px",
-                backgroundColor: "#ffffff",
-                boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)"
+                backgroundColor: "#7C40A9",
+                boxShadow: "0 2px 4px rgba(124, 64, 169, 0.2)"
               }}>
                 <h3 style={{ 
                   margin: "0 0 15px 0", 
                   fontSize: "18px",
-                  color: "#1f2937",
-                  fontWeight: "600",
-                  borderBottom: "2px solid #8b5cf6",
+                  color: "#ffffff",
+                  fontWeight: "700",
+                  borderBottom: "2px solid #ffffff",
                   paddingBottom: "8px"
                 }}>
                   Contract Document
@@ -321,51 +324,33 @@ export default function OfferDashboardPage() {
                 {contractDocument ? (
                   <div style={{
                     padding: "12px",
-                    backgroundColor: "#f3e8ff",
+                    backgroundColor: "#9570DD",
                     borderRadius: "6px",
-                    border: "1px solid #a78bfa",
+                    border: "2px solid #693699",
                   }}>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#581c87" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Document ID:</strong> {contractDocument._id}
                     </p>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#581c87" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Name:</strong> {contractDocument.documentName || 'N/A'}
                     </p>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#581c87" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Type:</strong> {contractDocument.type}
                     </p>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#581c87" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>File Path:</strong> {contractDocument.filePath || 'N/A'}
                     </p>
                     
                     <div style={{ display: "flex", gap: "8px", marginTop: "12px", flexWrap: "wrap" }}>
                       <Link
                         href={`/hr/documents/${contractDocument._id}/update`}
-                        style={{
-                          display: "inline-block",
-                          padding: "6px 12px",
-                          backgroundColor: "#8b5cf6",
-                          color: "white",
-                          borderRadius: "4px",
-                          textDecoration: "none",
-                          fontSize: "13px",
-                          fontWeight: "500",
-                        }}
+                        className={styles.updateBtn}
                       >
                         Update Document
                       </Link>
                       <button
                         onClick={() => handleDeleteClick(contractDocument._id, `Document ${contractDocument._id}`, 'document')}
-                        style={{
-                          padding: "6px 12px",
-                          backgroundColor: "#ef4444",
-                          color: "white",
-                          border: "none",
-                          borderRadius: "4px",
-                          fontSize: "13px",
-                          fontWeight: "500",
-                          cursor: "pointer",
-                        }}
+                        className={styles.deleteBtn}
                       >
                         Delete Document
                       </button>
@@ -373,21 +358,12 @@ export default function OfferDashboardPage() {
                   </div>
                 ) : (
                   <div style={{ textAlign: "center", padding: "20px 0" }}>
-                    <p style={{ color: "#9ca3af", fontStyle: "italic", marginBottom: "15px", fontSize: "14px" }}>
+                    <p style={{ color: "#ffffff", fontStyle: "italic", marginBottom: "15px", fontSize: "14px" }}>
                       No document available
                     </p>
                     <Link
                       href={`/hr/documents/create?contractId=${contract?._id || ''}&offerId=${offer._id}&type=contract`}
-                      style={{
-                        display: "inline-block",
-                        padding: "8px 16px",
-                        backgroundColor: "#8b5cf6",
-                        color: "white",
-                        borderRadius: "4px",
-                        textDecoration: "none",
-                        fontSize: "14px",
-                        fontWeight: "500",
-                      }}
+                      className={styles.createButton}
                     >
                       Create Document
                     </Link>
@@ -397,18 +373,18 @@ export default function OfferDashboardPage() {
 
               {/* Right side - Contract box */}
               <div style={{
-                border: "1px solid #d1d5db",
-                borderRadius: "8px",
+                border: "2px solid #9570DD",
+                borderRadius: "12px",
                 padding: "15px",
-                backgroundColor: "#ffffff",
-                boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)"
+                backgroundColor: "#7C40A9",
+                boxShadow: "0 2px 4px rgba(124, 64, 169, 0.2)"
               }}>
                 <h3 style={{ 
                   margin: "0 0 15px 0", 
                   fontSize: "18px",
-                  color: "#1f2937",
-                  fontWeight: "600",
-                  borderBottom: "2px solid #f59e0b",
+                  color: "#ffffff",
+                  fontWeight: "700",
+                  borderBottom: "2px solid #ffffff",
                   paddingBottom: "8px"
                 }}>
                   Contract
@@ -416,17 +392,17 @@ export default function OfferDashboardPage() {
                 {contract ? (
                   <div style={{
                     padding: "12px",
-                    backgroundColor: "#fef3c7",
+                    backgroundColor: "#9570DD",
                     borderRadius: "6px",
-                    border: "1px solid #fbbf24",
+                    border: "2px solid #693699",
                   }}>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#78350f" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Contract ID:</strong> {contract._id}
                     </p>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#78350f" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Acceptance Date:</strong> {contract.acceptanceDate ? new Date(contract.acceptanceDate).toLocaleDateString() : 'N/A'}
                     </p>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#78350f" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Document ID:</strong> {
                         contract.documentId 
                           ? (typeof contract.documentId === 'object' 
@@ -435,47 +411,29 @@ export default function OfferDashboardPage() {
                           : 'N/A'
                       }
                     </p>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#78350f" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Employee Signed:</strong> {contract.employeeSignedAt ? new Date(contract.employeeSignedAt).toLocaleDateString() : 'Not Signed'}
                     </p>
-                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#78350f" }}>
+                    <p style={{ margin: "0 0 8px 0", fontSize: "14px", color: "#ffffff" }}>
                       <strong>Employer Signed:</strong> {contract.employerSignedAt ? new Date(contract.employerSignedAt).toLocaleDateString() : 'Not Signed'}
                     </p>
                     
                     <Link
                       href={`/hr/contracts/${contract._id}/update`}
-                      style={{
-                        display: "inline-block",
-                        marginTop: "8px",
-                        padding: "6px 12px",
-                        backgroundColor: "#f59e0b",
-                        color: "white",
-                        borderRadius: "4px",
-                        textDecoration: "none",
-                        fontSize: "13px",
-                        fontWeight: "500",
-                      }}
+                      className={styles.updateBtn}
+                      style={{ marginTop: "8px" }}
                     >
                       Update Contract
                     </Link>
                   </div>
                 ) : (
                   <div style={{ textAlign: "center", padding: "20px 0" }}>
-                    <p style={{ color: "#9ca3af", fontStyle: "italic", marginBottom: "15px", fontSize: "14px" }}>
+                    <p style={{ color: "#ffffff", fontStyle: "italic", marginBottom: "15px", fontSize: "14px" }}>
                       No contract linked
                     </p>
                     <Link
                       href={`/hr/contracts/create?offerId=${offer._id}`}
-                      style={{
-                        display: "inline-block",
-                        padding: "8px 16px",
-                        backgroundColor: "#10b981",
-                        color: "white",
-                        borderRadius: "4px",
-                        textDecoration: "none",
-                        fontSize: "14px",
-                        fontWeight: "500",
-                      }}
+                      className={styles.createButton}
                     >
                       Create Contract
                     </Link>
@@ -488,8 +446,10 @@ export default function OfferDashboardPage() {
       </>
 
       {/* Action links */}
-      <Link href="/hr/offers/create" className={styles.sidebarItem}>Create Offer</Link>
-      <Link href="/hr/dashboard" className={styles.sidebarItem}>Back to Dashboard</Link>
+      <div className={styles.actions} style={{ marginTop: '30px' }}>
+        <Link href="/hr/offers/create" className={styles.button}>Create Offer</Link>
+        <Link href="/hr/dashboard" className={styles.button}>Back to Dashboard</Link>
+      </div>
 
       {/* Confirmation Dialog */}
       <ConfirmDialog

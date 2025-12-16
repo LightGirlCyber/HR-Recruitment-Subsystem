@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import styles from "./page.module.css";
+import styles from '@/component/shared-hr-styles.module.css'; // Updated to use shared purple styles
 import { useEffect, useRef, useState } from "react";
 import axiosInstance from "@/app/utils/axiosInstance";
 
@@ -130,7 +130,7 @@ export default function ApplicationPage() {
       )}
 
       {/* Applications List */}
-      {loading && <p>Loading...</p>}
+      {loading && <p className={styles.loading}>Loading...</p>}
 
       {!loading && displayApplications.length === 0 && (
         <p>No applications found.</p>
@@ -143,12 +143,6 @@ export default function ApplicationPage() {
             searchResult?.data?._id === app._id ? styles.highlight : ""
           }`}
           ref={searchResult?.data?._id === app._id ? searchResultRef : null}
-          style={{
-            padding: "10px",
-            border: "1px solid #ddd",
-            borderRadius: "6px",
-            marginBottom: "10px",
-          }}
         >
           <p>
             <strong>Application ID:</strong> {app._id}
@@ -166,7 +160,7 @@ export default function ApplicationPage() {
             <strong>Status:</strong> {app.status}
           </p>
 
-          <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+          <div className={styles.actions}>
             <Link 
               href={`/hr/applications/${app._id}/update`} 
               className={styles.updateBtn}
@@ -177,7 +171,7 @@ export default function ApplicationPage() {
               href={`/hr/applications/applicationHistory/${app._id}`} 
               className={styles.referralBtn}
             >
-              view Application history
+              View Application History
             </Link>
             <Link 
               href={`/hr/applications/referrals`} 

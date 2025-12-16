@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import styles from './page.module.css';
+import styles from '@/component/shared-hr-styles.module.css';
 import { useEffect, useRef, useState } from "react";
 import axiosInstance from "@/app/utils/axiosInstance";
 import ConfirmDialog from "@/component/ConfirmDialog";
@@ -132,7 +132,7 @@ useEffect(() => {
  
   return (
     <div className={styles.container}>
-      <h1 className={styles.pageTitle}>Job template & requisitions</h1>
+      <h1 className={styles.pageTitle}>Job Template & Requisitions</h1>
       <div className={styles.fullLine}></div>
 
       {/* Search Form */}
@@ -163,9 +163,9 @@ useEffect(() => {
       {/*  ONLY SHOW REQUISITIONS if no search OR searching for requisitions */}
       {(!searchResult || searchResult.type === 'requisition') && (
         <>
-          <h1>Job Requisitions</h1>
+          <h2 className={styles.pageTitle}>Job Requisitions</h2>
 
-          {loading && <p>Loading...</p>}
+          {loading && <p className={styles.loading}>Loading...</p>}
 
           {!loading && displayRequisitions.length === 0 && (
             <p>No requisitions found.</p>
@@ -176,21 +176,15 @@ useEffect(() => {
               key={req._id} 
               className={`${styles.card} ${searchResult?.data?._id === req._id ? styles.highlight : ''}`}
               ref={searchResult?.data?._id === req._id ? searchResultRef : null}
-              style={{
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                marginBottom: "10px",
-              }}
             >
               <p><strong>ID:</strong> {req._id}</p>
               <p><strong>Title:</strong> {req.templateId?.title}</p>
               <p><strong>Status:</strong> {req.publishStatus}</p>
-              <p><strong>location:</strong> {req.location}</p>
-              <p><strong>openings:</strong> {req.openings}</p>
-              <p><strong>requisition ID:</strong> {req.requisitionId}</p>
+              <p><strong>Location:</strong> {req.location}</p>
+              <p><strong>Openings:</strong> {req.openings}</p>
+              <p><strong>Requisition ID:</strong> {req.requisitionId}</p>
 
-              <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+              <div className={styles.actions}>
                 <Link
                   href={`/hr/requisitions/${req._id}/update`}
                   className={styles.updateBtn}
@@ -217,9 +211,9 @@ useEffect(() => {
       {/*  ONLY SHOW TEMPLATES if no search OR searching for templates */}
       {(!searchResult || searchResult.type === 'template') && (
         <>
-          <h1>Job templates</h1>
+          <h2 className={styles.pageTitle}>Job Templates</h2>
 
-          {loading && <p>Loading...</p>}
+          {loading && <p className={styles.loading}>Loading...</p>}
 
           {!loading && displayTemplates.length === 0 && (
             <p>No templates found.</p>
@@ -230,21 +224,14 @@ useEffect(() => {
               key={template._id} 
               className={`${styles.card} ${searchResult?.data?._id === template._id ? styles.highlight : ''}`}
               ref={searchResult?.data?._id === template._id ? searchResultRef : null}
-              style={{
-                padding: "10px",
-                border: "1px solid #ddd",
-                borderRadius: "6px",
-                marginBottom: "10px",
-              }}
             >
               <p><strong>ID:</strong> {template._id}</p>
               <p><strong>Title:</strong> {template.title}</p>
-              <p><strong>department:</strong> {template.department}</p>
-              <p><strong>qualifications:</strong> {template.qualifications}</p>
-              <p><strong>skills:</strong> {template.skills}</p>
-              <p><strong>description:</strong> {template.description}</p>
-
-              <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
+              <p><strong>Department:</strong> {template.department}</p>
+              <p><strong>Qualifications:</strong> {template.qualifications}</p>
+              <p><strong>Skills:</strong> {template.skills}</p>
+              <p><strong>Description:</strong> {template.description}</p>
+              <div className={styles.actions}>
                 <Link
                   href={`/hr/templates/${template._id}/update`}
                   className={styles.updateBtn}
@@ -269,9 +256,15 @@ useEffect(() => {
       )}
 
       {/* Action links */}
-      <Link href="/hr/requisitions/" className={styles.sidebarItem}>create job requisition</Link>
-      <Link href="/hr/templates/">create job template</Link>
-      <Link href="/page9" style={{ gridColumn: 'span 2' }}>View Candidate Applications</Link>
+      <div className={styles.actions} style={{ marginTop: '30px' }}>
+        <Link href="/hr/requisitions/" className={styles.createButton}>
+          Create Job Requisition
+        </Link>
+        <Link href="/hr/templates/" className={styles.createButton}>
+          Create Job Template
+        </Link>
+        
+      </div>
 
       {/* Confirmation Dialog */}
       <ConfirmDialog

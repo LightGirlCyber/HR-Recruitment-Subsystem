@@ -4,6 +4,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import axiosInstance from "@/app/utils/axiosInstance";
+import styles from '@/component/shared-hr-styles.module.css';
 
 type Notification = {
   _id: string;
@@ -73,346 +74,251 @@ export default function NotificationsPage() {
   const unreadCount = notifications.filter(n => !isRead(n._id)).length;
 
   if (loading) {
-    return (
-      <div style={{
-        minHeight: '100vh',
-        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
-        padding: '2rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: '#e2e8f0',
-        fontSize: '1.25rem'
-      }}>
-        ⏳ Loading notifications...
-      </div>
-    );
+    return <div className={styles.loading}>Loading notifications...</div>;
   }
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
-      padding: '2rem',
-      fontFamily: 'system-ui, -apple-system, sans-serif'
-    }}>
-      <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
-        
-        {/* Header */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '2rem'
-        }}>
-          <div>
-            <h1 style={{
-              fontSize: '2.5rem',
-              fontWeight: '700',
-              background: 'linear-gradient(90deg, #60a5fa, #a78bfa, #ec4899)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              margin: 0,
-              marginBottom: '0.5rem'
-            }}>
-              🔔 Notifications
-            </h1>
-            <p style={{ color: '#94a3b8', fontSize: '0.875rem', margin: 0 }}>
-              {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}` : 'All caught up!'}
-            </p>
-          </div>
+    <div className={styles.container}>
+      {/* Header */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: '2rem',
+        flexWrap: 'wrap',
+        gap: '1rem'
+      }}>
+        <div>
+          <h1 className={styles.pageTitle} style={{ margin: 0, marginBottom: '0.5rem' }}>
+            🔔 Notifications
+          </h1>
+          <p style={{ color: '#6b7280', fontSize: '0.875rem', margin: 0 }}>
+            {unreadCount > 0 ? `${unreadCount} unread notification${unreadCount !== 1 ? 's' : ''}` : 'All caught up!'}
+          </p>
+        </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
+        <div className={styles.actions}>
+          <button
+            onClick={loadNotifications}
+            className={styles.button}
+          >
+            🔄 Refresh
+          </button>
+          {unreadCount > 0 && (
             <button
-              onClick={loadNotifications}
-              style={{
-                background: 'rgba(148, 163, 184, 0.1)',
-                border: '1px solid rgba(148, 163, 184, 0.3)',
-                color: '#e2e8f0',
-                padding: '0.75rem 1.5rem',
-                cursor: 'pointer',
-                borderRadius: '0.5rem',
-                fontSize: '0.875rem',
-                fontWeight: '500',
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(148, 163, 184, 0.2)'}
-              onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(148, 163, 184, 0.1)'}
+              onClick={markAllAsRead}
+              className={styles.createButton}
             >
-              🔄 Refresh
+               Mark All as Read
             </button>
-            {unreadCount > 0 && (
-              <button
-                onClick={markAllAsRead}
+          )}
+        </div>
+      </div>
+
+      <div className={styles.fullLine}></div>
+
+      {/* Filter Tabs */}
+      <div style={{
+        display: 'flex',
+        gap: '0.5rem',
+        marginBottom: '2rem',
+        flexWrap: 'wrap'
+      }}>
+        {(['all', 'unread', 'read'] as const).map((filterType) => (
+          <button
+            key={filterType}
+            onClick={() => setFilter(filterType)}
+            className={filter === filterType ? styles.createButton : styles.button}
+            style={{
+              textTransform: 'capitalize',
+              minWidth: '120px'
+            }}
+          >
+            {filterType} {filterType === 'unread' && unreadCount > 0 && `(${unreadCount})`}
+          </button>
+        ))}
+      </div>
+
+      {/* Stats */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '1rem',
+        marginBottom: '2rem'
+      }}>
+        <div style={{
+          padding: '1.5rem',
+          backgroundColor: '#7C40A9',
+          borderRadius: '12px',
+          border: '2px solid #9570DD',
+          color: '#ffffff'
+        }}>
+          <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📬</div>
+          <div style={{ fontSize: '2rem', fontWeight: '700' }}>
+            {notifications.length}
+          </div>
+          <div style={{ fontSize: '0.875rem', opacity: 0.9 }}>Total Notifications</div>
+        </div>
+
+        <div style={{
+          padding: '1.5rem',
+          backgroundColor: '#7C40A9',
+          borderRadius: '12px',
+          border: '2px solid #9570DD',
+          color: '#ffffff'
+        }}>
+          <div style={{ fontSize: '2rem', fontWeight: '700' }}>
+            {unreadCount}
+          </div>
+          <div style={{ fontSize: '0.875rem', opacity: 0.9 }}>Unread</div>
+        </div>
+
+        <div style={{
+          padding: '1.5rem',
+          backgroundColor: '#7C40A9',
+          borderRadius: '12px',
+          border: '2px solid #9570DD',
+          color: '#ffffff'
+        }}>
+          <div style={{ fontSize: '2rem', fontWeight: '700' }}>
+            {notifications.filter(n => isRead(n._id)).length}
+          </div>
+          <div style={{ fontSize: '0.875rem', opacity: 0.9 }}>Read</div>
+        </div>
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className={styles.errorBanner}>
+          <p>⚠️ {error}</p>
+        </div>
+      )}
+
+      {/* Notifications List */}
+      {filteredNotifications.length === 0 ? (
+        <div style={{
+          padding: '4rem 2rem',
+          textAlign: 'center',
+          backgroundColor: '#7C40A9',
+          borderRadius: '12px',
+          border: '2px solid #9570DD',
+          color: '#ffffff'
+        }}>
+          <div style={{ fontSize: '4rem', marginBottom: '1rem', opacity: 0.5 }}>🔔</div>
+          <h3 style={{ marginBottom: '0.5rem', fontSize: '1.5rem', fontWeight: '700' }}>
+            {filter === 'all' ? 'No notifications yet' : `No ${filter} notifications`}
+          </h3>
+          <p style={{ opacity: 0.8 }}>
+            {filter === 'all' ? "You'll see notifications here when you receive them" : `All notifications are ${filter === 'unread' ? 'read' : 'unread'}`}
+          </p>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gap: '1rem' }}>
+          {filteredNotifications.map((notification) => {
+            const notificationIsRead = isRead(notification._id);
+            
+            return (
+              <div
+                key={notification._id}
+                className={styles.card}
                 style={{
-                  background: 'linear-gradient(135deg, #10b981, #059669)',
-                  color: 'white',
-                  border: 'none',
-                  padding: '0.75rem 1.5rem',
-                  borderRadius: '0.5rem',
                   cursor: 'pointer',
-                  fontSize: '0.875rem',
-                  fontWeight: '600',
-                  transition: 'transform 0.2s',
-                  boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)'
+                  border: notificationIsRead
+                    ? '2px solid #9570DD' 
+                    : '3px solid #693699',
+                  backgroundColor: notificationIsRead ? '#7C40A9' : '#9570DD',
+                  transition: 'all 0.3s ease'
                 }}
-                onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
+                onClick={() => !notificationIsRead && markAsRead(notification._id)}
               >
-                ✓ Mark All as Read
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Filter Tabs */}
-        <div style={{
-          background: 'rgba(30, 41, 59, 0.5)',
-          backdropFilter: 'blur(20px)',
-          borderRadius: '0.75rem',
-          padding: '0.5rem',
-          border: '1px solid rgba(148, 163, 184, 0.2)',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          gap: '0.5rem'
-        }}>
-          {(['all', 'unread', 'read'] as const).map((filterType) => (
-            <button
-              key={filterType}
-              onClick={() => setFilter(filterType)}
-              style={{
-                flex: 1,
-                padding: '0.75rem',
-                background: filter === filterType 
-                  ? 'linear-gradient(135deg, #3b82f6, #2563eb)' 
-                  : 'transparent',
-                color: filter === filterType ? 'white' : '#94a3b8',
-                border: 'none',
-                borderRadius: '0.5rem',
-                cursor: 'pointer',
-                fontSize: '0.875rem',
-                fontWeight: '600',
-                transition: 'all 0.2s',
-                textTransform: 'capitalize'
-              }}
-              onMouseEnter={(e) => {
-                if (filter !== filterType) {
-                  e.currentTarget.style.background = 'rgba(59, 130, 246, 0.1)';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (filter !== filterType) {
-                  e.currentTarget.style.background = 'transparent';
-                }
-              }}
-            >
-              {filterType} {filterType === 'unread' && unreadCount > 0 && `(${unreadCount})`}
-            </button>
-          ))}
-        </div>
-
-        {/* Stats */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem',
-          marginBottom: '2rem'
-        }}>
-          <div style={{
-            background: 'rgba(30, 41, 59, 0.5)',
-            backdropFilter: 'blur(20px)',
-            borderRadius: '1rem',
-            padding: '1.5rem',
-            border: '1px solid rgba(148, 163, 184, 0.2)'
-          }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📬</div>
-            <div style={{ fontSize: '2rem', fontWeight: '700', color: '#60a5fa' }}>
-              {notifications.length}
-            </div>
-            <div style={{ fontSize: '0.875rem', color: '#94a3b8' }}>Total Notifications</div>
-          </div>
-
-          <div style={{
-            background: 'rgba(30, 41, 59, 0.5)',
-            backdropFilter: 'blur(20px)',
-            borderRadius: '1rem',
-            padding: '1.5rem',
-            border: '1px solid rgba(148, 163, 184, 0.2)'
-          }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🔴</div>
-            <div style={{ fontSize: '2rem', fontWeight: '700', color: '#ef4444' }}>
-              {unreadCount}
-            </div>
-            <div style={{ fontSize: '0.875rem', color: '#94a3b8' }}>Unread</div>
-          </div>
-
-          <div style={{
-            background: 'rgba(30, 41, 59, 0.5)',
-            backdropFilter: 'blur(20px)',
-            borderRadius: '1rem',
-            padding: '1.5rem',
-            border: '1px solid rgba(148, 163, 184, 0.2)'
-          }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>✅</div>
-            <div style={{ fontSize: '2rem', fontWeight: '700', color: '#10b981' }}>
-              {notifications.filter(n => isRead(n._id)).length}
-            </div>
-            <div style={{ fontSize: '0.875rem', color: '#94a3b8' }}>Read</div>
-          </div>
-        </div>
-
-        {/* Error Message */}
-        {error && (
-          <div style={{
-            padding: '1rem',
-            background: 'rgba(239, 68, 68, 0.1)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
-            borderRadius: '0.75rem',
-            color: '#fca5a5',
-            marginBottom: '1.5rem',
-            fontSize: '0.875rem'
-          }}>
-            ⚠️ {error}
-          </div>
-        )}
-
-        {/* Notifications List */}
-        {filteredNotifications.length === 0 ? (
-          <div style={{
-            background: 'rgba(30, 41, 59, 0.5)',
-            backdropFilter: 'blur(20px)',
-            borderRadius: '1rem',
-            padding: '4rem 2rem',
-            border: '1px solid rgba(148, 163, 184, 0.2)',
-            textAlign: 'center'
-          }}>
-            <div style={{ fontSize: '4rem', marginBottom: '1rem', opacity: 0.5 }}>🔔</div>
-            <h3 style={{ color: '#cbd5e1', marginBottom: '0.5rem' }}>
-              {filter === 'all' ? 'No notifications yet' : `No ${filter} notifications`}
-            </h3>
-            <p style={{ color: '#94a3b8' }}>
-              {filter === 'all' ? "You'll see notifications here when you receive them" : `All notifications are ${filter === 'unread' ? 'read' : 'unread'}`}
-            </p>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gap: '1rem' }}>
-            {filteredNotifications.map((notification) => {
-              const notificationIsRead = isRead(notification._id);
-              
-              return (
-                <div
-                  key={notification._id}
-                  style={{
-                    background: notificationIsRead
-                      ? 'rgba(30, 41, 59, 0.5)' 
-                      : 'rgba(30, 58, 95, 0.5)',
-                    backdropFilter: 'blur(20px)',
-                    borderRadius: '1rem',
-                    padding: '1.5rem',
-                    border: notificationIsRead
-                      ? '1px solid rgba(148, 163, 184, 0.2)' 
-                      : '1px solid rgba(59, 130, 246, 0.4)',
-                    borderLeft: notificationIsRead
-                      ? '4px solid rgba(148, 163, 184, 0.3)' 
-                      : '4px solid #3b82f6',
-                    transition: 'all 0.2s',
-                    cursor: 'pointer'
-                  }}
-                  onClick={() => !notificationIsRead && markAsRead(notification._id)}
-                  onMouseEnter={(e) => e.currentTarget.style.transform = 'translateX(4px)'}
-                  onMouseLeave={(e) => e.currentTarget.style.transform = 'translateX(0)'}
-                >
-                  <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'start',
-                    marginBottom: '1rem'
-                  }}>
-                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                      <span style={{
-                        fontSize: '0.75rem',
-                        fontWeight: '600',
-                        padding: '0.375rem 0.75rem',
-                        background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
-                        color: 'white',
-                        borderRadius: '0.375rem',
-                        textTransform: 'uppercase'
-                      }}>
-                        {notification.type}
-                      </span>
-                      {!notificationIsRead && (
-                        <span style={{
-                          fontSize: '0.625rem',
-                          fontWeight: '700',
-                          padding: '0.25rem 0.5rem',
-                          background: '#ef4444',
-                          color: 'white',
-                          borderRadius: '0.375rem'
-                        }}>
-                          NEW
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem' }}>
-                      <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                        {new Date(notification.createdAt).toLocaleDateString()}
-                      </span>
-                      <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                        {new Date(notification.createdAt).toLocaleTimeString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p style={{
-                    fontSize: '1rem',
-                    lineHeight: '1.6',
-                    color: '#f1f5f9',
-                    margin: 0,
-                    marginBottom: '0.75rem'
-                  }}>
-                    {notification.message}
-                  </p>
-
-                  <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingTop: '0.75rem',
-                    borderTop: '1px solid rgba(148, 163, 184, 0.1)'
-                  }}>
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                      👤 Recipient: {notification.to}
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'start',
+                  marginBottom: '1rem',
+                  flexWrap: 'wrap',
+                  gap: '1rem'
+                }}>
+                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{
+                      fontSize: '0.75rem',
+                      fontWeight: '700',
+                      padding: '0.375rem 0.75rem',
+                      backgroundColor: '#ffffff',
+                      color: '#7C40A9',
+                      borderRadius: '0.375rem',
+                      textTransform: 'uppercase'
+                    }}>
+                      {notification.type}
                     </span>
                     {!notificationIsRead && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          markAsRead(notification._id);
-                        }}
-                        style={{
-                          padding: '0.375rem 0.75rem',
-                          background: 'linear-gradient(135deg, #10b981, #059669)',
-                          color: 'white',
-                          border: 'none',
-                          borderRadius: '0.375rem',
-                          fontSize: '0.75rem',
-                          fontWeight: '600',
-                          cursor: 'pointer',
-                          transition: 'transform 0.2s'
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
-                        onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                      >
-                        ✓ Mark as Read
-                      </button>
+                      <span style={{
+                        fontSize: '0.625rem',
+                        fontWeight: '700',
+                        padding: '0.25rem 0.5rem',
+                        backgroundColor: '#ef4444',
+                        color: '#ffffff',
+                        borderRadius: '0.375rem'
+                      }}>
+                        NEW
+                      </span>
                     )}
                   </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#ffffff', opacity: 0.9 }}>
+                      {new Date(notification.createdAt).toLocaleDateString()}
+                    </span>
+                    <span style={{ fontSize: '0.75rem', color: '#ffffff', opacity: 0.9 }}>
+                      {new Date(notification.createdAt).toLocaleTimeString()}
+                    </span>
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+
+                <p style={{
+                  fontSize: '1rem',
+                  lineHeight: '1.6',
+                  color: '#ffffff',
+                  margin: 0,
+                  marginBottom: '0.75rem'
+                }}>
+                  {notification.message}
+                </p>
+
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  paddingTop: '0.75rem',
+                  borderTop: '1px solid rgba(255, 255, 255, 0.2)',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem'
+                }}>
+                  <span style={{ fontSize: '0.75rem', color: '#ffffff', opacity: 0.9 }}>
+                    👤 Recipient: {notification.to}
+                  </span>
+                  {!notificationIsRead && (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        markAsRead(notification._id);
+                      }}
+                      className={styles.createButton}
+                      style={{
+                        fontSize: '0.75rem',
+                        padding: '0.5rem 1rem',
+                        backgroundColor: '#10b981',
+                        border: 'none'
+                      }}
+                    >
+                      ✓ Mark as Read
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
