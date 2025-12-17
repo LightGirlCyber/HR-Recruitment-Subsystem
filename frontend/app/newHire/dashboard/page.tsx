@@ -156,7 +156,7 @@ export default function NewHireDashboard() {
 
       {/* Quick Actions */}
       <div className={styles.actions} style={{ marginBottom: '30px' }}>
-        <Link href={`/candidate/documents/create?candidateId=${employeeId}`} className={styles.createButton}>
+        <Link href={`/documents/create?candidateId=${employeeId}`} className={styles.createButton}>
           Upload Document
         </Link>
       </div>

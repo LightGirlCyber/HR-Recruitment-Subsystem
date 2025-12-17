@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 import axiosInstance from "@/app/utils/axiosInstance";
+import FormPageWrapper from "@/component/FormPageWrapper";
 
 function UpdateFeedbackContent() {
   const params = useParams();
@@ -126,13 +127,12 @@ function UpdateFeedbackContent() {
 
 export default function UpdateFeedbackPage() {
   return (
-    <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
-      <h1 style={{ fontSize: '32px', marginBottom: '24px', color: '#1e293b' }}>
-        Update Interview Feedback
-      </h1>
-      <Suspense fallback={<div>Loading form...</div>}>
+    <FormPageWrapper
+      title="Create Job Offer & Contract"
+      
+>      <Suspense fallback={<div>Loading form...</div>}>
         <UpdateFeedbackContent />
       </Suspense>
-    </div>
+    </FormPageWrapper>
   );
 }

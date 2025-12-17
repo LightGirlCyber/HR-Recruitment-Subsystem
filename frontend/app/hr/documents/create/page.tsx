@@ -1,9 +1,12 @@
+// app/hr/documents/create/page.tsx
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 import axiosInstance from "@/app/utils/axiosInstance";
+import styles from '@/component/shared-hr-styles.module.css'; // Updated to use shared purple styles
+
 
 function CreateDocumentPageForm() {
   const searchParams = useSearchParams();
@@ -119,30 +122,62 @@ function CreateDocumentPageForm() {
 
 export default function CreateDocumentPage() {
   return (
-    <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
-      <h1 style={{ fontSize: '32px', marginBottom: '24px', color: '#1e293b' }}>
-        Create Contract Document
-      </h1>
-      <div style={{ 
-        padding: '20px', 
-        backgroundColor: '#f3e8ff', 
-        borderRadius: '8px', 
+    <div className={styles.container}>
+      <h1 className={styles.pageTitle}>Create Contract Document</h1>
+      <div className={styles.fullLine}></div>
+
+      {/* Info Banner */}
+      <div style={{
+        backgroundColor: '#9570DD',
+        borderRadius: '12px',
+        padding: '20px',
         marginBottom: '24px',
-        border: '2px solid #8b5cf6'
+        border: '3px solid #7C40A9'
       }}>
-        <h3 style={{ margin: '0 0 10px 0', color: '#581c87', fontSize: '18px', fontWeight: '600' }}>
+        <h3 style={{ 
+          margin: '0 0 10px 0', 
+          color: '#ffffff', 
+          fontSize: '18px', 
+          fontWeight: '700',
+          fontFamily: 'Roboto, sans-serif'
+        }}>
           📄 Contract Document Information
         </h3>
-        <p style={{ margin: '0 0 8px 0', color: '#6b21a8', lineHeight: '1.6' }}>
+        <p style={{ 
+          margin: '0 0 8px 0', 
+          color: '#ffffff', 
+          lineHeight: '1.6',
+          fontFamily: 'Roboto Condensed, sans-serif'
+        }}>
           Create a contract document. This document will be automatically linked to the contract.
         </p>
-        <p style={{ margin: 0, color: '#6b21a8', lineHeight: '1.6', fontSize: '14px' }}>
-          <strong>Note:</strong> Document type is fixed to <strong>Contract</strong> only.
+        <p style={{ 
+          margin: 0, 
+          color: '#e9d5ff', 
+          lineHeight: '1.6', 
+          fontSize: '14px',
+          fontFamily: 'Roboto Condensed, sans-serif'
+        }}>
+          <strong style={{ fontWeight: '700' }}>Note:</strong> Document type is fixed to <strong style={{ fontWeight: '700' }}>Contract</strong> only.
         </p>
       </div>
-      <Suspense fallback={<div>Loading form...</div>}>
-        <CreateDocumentPageForm />
-      </Suspense>
+
+      {/* Form Content Wrapper */}
+      <div style={{
+        backgroundColor: '#ffffff',
+        borderRadius: '12px',
+        padding: '30px',
+        border: '2px solid #9570DD',
+        boxShadow: '0 4px 6px rgba(124, 64, 169, 0.1)'
+      }}>
+        <Suspense fallback={
+          <div className={styles.loading}>
+            Loading form...
+          </div>
+        }>
+          <CreateDocumentPageForm />
+        </Suspense>
+      </div>
     </div>
   );
 }

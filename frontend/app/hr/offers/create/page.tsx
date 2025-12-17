@@ -2,7 +2,8 @@
 
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 import axiosInstance from "@/app/utils/axiosInstance";
-
+import styles from "@/component/generic-form.module.css";
+import FormPageWrapper from "@/component/FormPageWrapper";
 export default function CreateOfferPage() {
   
   const offerFields: FieldConfig[] = [
@@ -217,37 +218,16 @@ export default function CreateOfferPage() {
   };
 
   return (
-    <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
-      <h1 style={{ fontSize: '32px', marginBottom: '24px', color: '#1e293b' }}>
-        Create Job Offer & Contract
-      </h1>
-      
-      {/* Updated Info Banner */}
-      <div style={{ 
-        padding: '20px', 
-        backgroundColor: '#dbeafe', 
-        borderRadius: '8px', 
-        marginBottom: '24px',
-        border: '2px solid #3b82f6'
-      }}>
-        <h3 style={{ margin: '0 0 10px 0', color: '#1e40af', fontSize: '18px', fontWeight: '600' }}>
-          📋 Creating Offer & Contract Together
-        </h3>
-        <p style={{ margin: '0 0 8px 0', color: '#1e3a8a', lineHeight: '1.6' }}>
-          This form will create both an <strong>Offer</strong> and a <strong>Contract</strong> simultaneously. 
-          Both documents will be automatically linked together.
-        </p>
-        <p style={{ margin: 0, color: '#1e3a8a', lineHeight: '1.6' }}>
-          • <strong>Fields 1-11:</strong> Offer Details<br/>
-          • <strong>Fields 12-16:</strong> Contract Details
-        </p>
-      </div>
-
+        <FormPageWrapper
+      title="Create Job Offer & Contract"
+      description="This form will create both an Offer and a Contract simultaneously. All required fields must be completed before submission."
+      icon=""
+    >
       <GenericForm
         fields={offerFields}
         onSubmit={handleSubmit}
-        submitButtonText=" Create Offer & Contract"
+        submitButtonText="Create Offer & Contract"
       />
-    </div>
+    </FormPageWrapper>
   );
 }

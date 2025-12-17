@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import axiosInstance from "@/app/utils/axiosInstance";
-import styles from "./page.module.css";
+import styles from '@/component/shared-hr-styles.module.css'; // Updated to use shared purple styles
 
 type TerminationRequest = {
   _id: string;
@@ -25,43 +25,44 @@ export default function TerminationRequestsPage() {
   }, []);
 
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.container}>
       <h1 className={styles.pageTitle}>Termination Requests</h1>
+      <div className={styles.fullLine}></div>
 
       <div style={{ marginBottom: 20 }}>
-        <Link href="/offboarding/termination/create" className={styles.updateButton}>
+        <Link href="/hr/termination/create" className={styles.createButton}>
           + Create Termination Request
         </Link>
       </div>
 
       {loading ? (
-        <p>Loading...</p>
+        <div className={styles.loading}>Loading...</div>
       ) : (
         <div className={styles.tableContainer}>
           <table className={styles.table}>
-            <thead>
+            <thead className={styles.tableHeader}>
               <tr>
-                <th className={styles.th}>ID</th>
-                <th className={styles.th}>Employee</th>
-                <th className={styles.th}>Reason</th>
-                <th className={styles.th}>Status</th>
-                <th className={styles.th}>Actions</th>
+                <th className={styles.tableHeaderCell}>ID</th>
+                <th className={styles.tableHeaderCell}>Employee</th>
+                <th className={styles.tableHeaderCell}>Reason</th>
+                <th className={styles.tableHeaderCell}>Status</th>
+                <th className={styles.tableHeaderCell}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {requests.map((req) => (
-                <tr key={req._id} className={styles.row}>
-                  <td className={styles.td}>{req._id}</td>
-                  <td className={styles.td}>{req.employeeId || "-"}</td>
-                  <td className={styles.td}>{req.reason || "-"}</td>
-                  <td className={styles.td}>
+                <tr key={req._id} className={styles.tableRow}>
+                  <td className={styles.tableCell}>{req._id}</td>
+                  <td className={styles.tableCell}>{req.employeeId || "-"}</td>
+                  <td className={styles.tableCell}>{req.reason || "-"}</td>
+                  <td className={styles.tableCell}>
                     <span className={styles.statusBadge}>
                       {req.status}
                     </span>
                   </td>
-                  <td className={styles.td}>
+                  <td className={styles.tableCell}>
                     <Link
-                      href={`/offboarding/termination/${req._id}`}
+                      href={`/hr/termination/${req._id}/update`}
                       className={styles.updateButton}
                     >
                       Update
@@ -70,8 +71,8 @@ export default function TerminationRequestsPage() {
                 </tr>
               ))}
               {requests.length === 0 && (
-                <tr>
-                  <td className={styles.td} colSpan={5}>
+                <tr className={styles.tableRow}>
+                  <td className={styles.tableCell} colSpan={5}>
                     No requests found.
                   </td>
                 </tr>

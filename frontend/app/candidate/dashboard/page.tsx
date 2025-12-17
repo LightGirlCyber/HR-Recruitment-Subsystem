@@ -262,7 +262,7 @@ export default function CandidateDashboard() {
         <Link href="/careers" className={styles.button}>
           Browse Jobs
         </Link>
-        <Link href={`/candidate/documents/create?candidateId=${candidateId}`} className={styles.createButton}>
+        <Link href={`/documents/create?candidateId=${candidateId}`} className={styles.createButton}>
           Upload Document
         </Link>
       </div>

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 import axiosInstance from "@/app/utils/axiosInstance";
+import styles from '@/component/shared-hr-styles.module.css';
 
 function CreateDocumentPageForm() {
   const searchParams = useSearchParams();
@@ -162,30 +163,59 @@ function CreateDocumentPageForm() {
 
 export default function CreateDocumentPage() {
   return (
-    <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
-      <h1 style={{ fontSize: '32px', marginBottom: '24px', color: '#1e293b' }}>
+    <div className={styles.container}>
+      {/* Page Title */}
+      <h1 className={styles.pageTitle}>
         Create Document
       </h1>
-      <div style={{ 
-        padding: '20px', 
-        backgroundColor: '#dbeafe', 
-        borderRadius: '8px', 
-        marginBottom: '24px',
-        border: '2px solid #3b82f6'
+      <div className={styles.fullLine}></div>
+
+      {/* Description Box */}
+      <div style={{
+        padding: '20px',
+        backgroundColor: '#9570DD',
+        borderRadius: '12px',
+        marginBottom: '30px',
+        border: '2px solid #693699',
+        color: '#ffffff'
       }}>
-        <h3 style={{ margin: '0 0 10px 0', color: '#1e40af', fontSize: '18px', fontWeight: '600' }}>
-          📄 Document Information
+        <h3 style={{ 
+          margin: '0 0 10px 0', 
+          fontSize: '18px', 
+          fontWeight: '700',
+          color: '#ffffff'
+        }}>
+          Document Information
         </h3>
-        <p style={{ margin: '0 0 8px 0', color: '#1e40af', lineHeight: '1.6' }}>
+        <p style={{ margin: '0 0 8px 0', lineHeight: '1.6' }}>
           Create a document for candidates or employees. Choose between ID or Certificate type.
         </p>
-        <p style={{ margin: 0, color: '#1e40af', lineHeight: '1.6', fontSize: '14px' }}>
+        <p style={{ margin: 0, lineHeight: '1.6', fontSize: '14px' }}>
           <strong>Available Types:</strong> ID, Certificate
         </p>
       </div>
-      <Suspense fallback={<div>Loading form...</div>}>
-        <CreateDocumentPageForm />
-      </Suspense>
+
+      {/* Form Content Wrapper */}
+      <div style={{
+        backgroundColor: '#9570DD',
+        borderRadius: '12px',
+        padding: '30px',
+        border: '2px solid #7C40A9',
+        boxShadow: '0 4px 6px rgba(124, 64, 169, 0.1)'
+      }}>
+        <Suspense fallback={
+          <div style={{ 
+            textAlign: 'center', 
+            padding: '40px',
+            color: '#2d1b4e',
+            fontSize: '16px'
+          }}>
+            Loading form...
+          </div>
+        }>
+          <CreateDocumentPageForm />
+        </Suspense>
+      </div>
     </div>
   );
 }

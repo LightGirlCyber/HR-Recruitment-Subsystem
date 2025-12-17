@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 import axiosInstance from "@/app/utils/axiosInstance";
+import FormPageWrapper from "@/component/FormPageWrapper";
 
 export default function CreateFeedbackPage() {
   const searchParams = useSearchParams();
@@ -96,10 +97,9 @@ export default function CreateFeedbackPage() {
   };
 
   return (
-    <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
-      <h1 style={{ fontSize: '32px', marginBottom: '24px', color: '#1e293b' }}>
-        Create Interview Feedback
-      </h1>
+   <FormPageWrapper
+      title="Create Interview Feedback"
+    >
       <GenericForm
         fields={feedbackFields}
         onSubmit={handleSubmit}
@@ -107,6 +107,6 @@ export default function CreateFeedbackPage() {
         initialValues={initialValues} 
         key={JSON.stringify(initialValues)} // ✅ Pass initial values
       />
-    </div>
+   </FormPageWrapper>
   );
 }

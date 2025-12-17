@@ -66,7 +66,7 @@ export class RecruitmentController {
   }
 
   @Get('requisitions')
-  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE , SystemRole.JOB_CANDIDATE)
+  @Roles(SystemRole.HR_MANAGER, SystemRole.HR_EMPLOYEE , SystemRole.JOB_CANDIDATE, SystemRole.DEPARTMENT_EMPLOYEE)
   getAllJobRequisitions() {
     return this.recruitmentService.getAllJobRequisitions();
   }

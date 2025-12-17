@@ -2,6 +2,7 @@
 
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 import axiosInstance from "@/app/utils/axiosInstance";
+import FormPageWrapper from "@/component/FormPageWrapper";
 
 export default function CreateInterviewPage() {
   
@@ -114,15 +115,14 @@ export default function CreateInterviewPage() {
 };
 
   return (
-    <div style={{ padding: '40px', backgroundColor: '#f5f7fa', minHeight: '100vh' }}>
-      <h1 style={{ fontSize: '32px', marginBottom: '24px', color: '#1e293b' }}>
-        Create Interview
-      </h1>
+   <FormPageWrapper
+      title="Create Interview"
+    >
       <GenericForm
         fields={interviewFields}
         onSubmit={handleSubmit}
         submitButtonText="Create Interview"
       />
-    </div>
+    </FormPageWrapper>
   );
 }

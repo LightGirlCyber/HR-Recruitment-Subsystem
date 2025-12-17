@@ -3,6 +3,7 @@
 import GenericForm, { FieldConfig } from "@/component/generic-form";
 
 import axiosInstance from "@/app/utils/axiosInstance";
+import FormPageWrapper from "@/component/FormPageWrapper";
 export default function CreateTemplatePage() {
   
   const userFields: FieldConfig[] = [
@@ -53,13 +54,15 @@ export default function CreateTemplatePage() {
    
 
   return (
-    <div style={{ padding: '40px' }}>
-      <h1>Create Job Template</h1>
+  <FormPageWrapper
+      title="Create Template"
+      icon=""
+    >
       <GenericForm
         fields={userFields}
         onSubmit={handleSubmit}
         submitButtonText="Create Template"
       />
-    </div>
+    </FormPageWrapper>
   );
 } 

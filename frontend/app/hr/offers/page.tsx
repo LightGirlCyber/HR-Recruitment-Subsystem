@@ -448,7 +448,7 @@ export default function OfferDashboardPage() {
       {/* Action links */}
       <div className={styles.actions} style={{ marginTop: '30px' }}>
         <Link href="/hr/offers/create" className={styles.button}>Create Offer</Link>
-        <Link href="/hr/dashboard" className={styles.button}>Back to Dashboard</Link>
+        <Link href="/hr/contracts" className={styles.button}>View All contracts</Link>
       </div>
 
       {/* Confirmation Dialog */}
